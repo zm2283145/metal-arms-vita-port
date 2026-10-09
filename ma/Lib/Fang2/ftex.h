@@ -19,6 +19,7 @@
 
 #ifndef _FTEX_H_
 #define _FTEX_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fdata.h"
@@ -197,7 +198,7 @@ struct FTexInfo_t
 	////////////////////////////////////////////////////////////////////////////
 
 	char szName[FDATA_TEXNAME_LEN+1];	// ASCIIZ name of texture
-	void *pUserData;					// Pointer to user-defined data
+	FPtr32< void > pUserData;					// Pointer to user-defined data
 
 	u8 nTexFmt;							// Texel format (See FTexFmt_e)
 	u8 nPalFmt;							// Palette format (See FTexPalFmt_e)
@@ -388,10 +389,10 @@ FCLASS_NOALIGN_PREFIX class CFTexInst
 	private:
 
 	//	void *m_pPlatformData;				// Platform specific texture instance data
-		FTexDef_t *m_pTexDef;				// Pointer to TexDef to use
+		FPtr32< FTexDef_t > m_pTexDef;				// Pointer to TexDef to use
 
 	#if 1//FANG_PLATFORM_DX
-		FTexData_t *m_pTexBuffer[2];		// Double buffer texture data for RenderTargets
+		FPtr32< FTexData_t > m_pTexBuffer[2];		// Double buffer texture data for RenderTargets (FPtr32: CFTexInst is embedded in on-disk FShTexInst_t)
 		u8 m_nBufferIdx;
 	#endif
 

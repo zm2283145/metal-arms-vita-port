@@ -19,6 +19,7 @@
 
 #ifndef _FCAMANIM_H_
 #define _FCAMANIM_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fmath.h"
@@ -152,13 +153,13 @@ typedef struct
 	u16						nTotalKeyTimes;		// The total number of Key times stored in paKeyTimes;
 	u8						__uPad[2];
 
-	FCamAnimKeyTime_t		*paKeyTimes;		// Array of times at which particular keyframes occur
-	FCamAnimKeyTimeIdx_t	*paFKeyTimeIdx;		// Array of time indexes into paKeyTimes at which each FOV key frame occurs
-	FCamAnimKeyTimeIdx_t	*paTKeyTimeIdx;		// Array of time indexes into paKeyTimes at which each Translation key frame occurs
-	FCamAnimKeyTimeIdx_t	*paOKeyTimeIdx;		// Array of time indexes into paKeyTimes at which each Orientation key frame occurs
-	FCamAnimFKey_t			*paFKeyData;		// FOV key data array
-	FCamAnimTKey_t			*paTKeyData;		// Translation key data array
-	FCamAnimOKey_t			*paOKeyData;		// Orientation key data array
+	FPtr32< FCamAnimKeyTime_t > paKeyTimes;		// Array of times at which particular keyframes occur
+	FPtr32< FCamAnimKeyTimeIdx_t > paFKeyTimeIdx;		// Array of time indexes into paKeyTimes at which each FOV key frame occurs
+	FPtr32< FCamAnimKeyTimeIdx_t > paTKeyTimeIdx;		// Array of time indexes into paKeyTimes at which each Translation key frame occurs
+	FPtr32< FCamAnimKeyTimeIdx_t > paOKeyTimeIdx;		// Array of time indexes into paKeyTimes at which each Orientation key frame occurs
+	FPtr32< FCamAnimFKey_t > paFKeyData;		// FOV key data array
+	FPtr32< FCamAnimTKey_t > paTKeyData;		// Translation key data array
+	FPtr32< FCamAnimOKey_t > paOKeyData;		// Orientation key data array
 	
 	void ChangeEndian( void )
 	{

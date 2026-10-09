@@ -18,6 +18,7 @@
 //////////////////////////////////////////////////////////////////////////////////////
 #ifndef _FLINKLIST_H_
 #define _FLINKLIST_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 
@@ -38,13 +39,13 @@ struct _FLink_s;
 typedef struct _FLink_s FLink_t;
 
 struct _FLink_s {
-	FLink_t *pPrevLink;			// Points to previous link
-	FLink_t *pNextLink;			// Points to next link
+	FPtr32< FLink_t > pPrevLink;			// Points to previous link
+	FPtr32< FLink_t > pNextLink;			// Points to next link
 };
 
 typedef struct FLinkRoot_s{
-	FLink_t *pHeadLink;			// Points to the head link
-	FLink_t *pTailLink;			// Points to the tail link
+	FPtr32< FLink_t > pHeadLink;			// Points to the head link (FPtr32: embedded in on-disk records, e.g. FParticleDef_t)
+	FPtr32< FLink_t > pTailLink;			// Points to the tail link
 	s32 nStructOffset;			// Bytes to start of the structure that encapsulates the FLink_t field
 	u32 nCount;					// Number of items in list
 } FLinkRoot_t;

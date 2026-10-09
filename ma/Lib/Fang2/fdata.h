@@ -19,6 +19,7 @@
 
 #ifndef _FDATA_H_
 #define _FDATA_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fres.h"
@@ -476,8 +477,8 @@ typedef enum {
 typedef struct {
 	FDataGameFile_DataType_e nDataType;	// What type of data is this entry?
 	union {
-		cchar  *pszValue;	// points to a NULL terminated value string
-		cwchar *pwszValue;  // points to a NULL terminated wide value string
+		FPtr32< cchar > pszValue;	// points to a NULL terminated value string
+		FPtr32< cwchar > pwszValue;  // points to a NULL terminated wide value string
 		f32    fValue;		// a floating point value
 	};
 	u32 nStringLen;			// fclib_strlen on pszValue (always 0 if nDataType != _FILE_DATA_TYPE_STRING)
@@ -506,11 +507,11 @@ typedef struct {
 #define FDATA_GAMFILE_MAX_FIELDS_PER_TABLE	0xFFFF
 
 typedef struct {
-	cchar *pszKeyString;		// points to a NULL terminated lowercase keystring
+	FPtr32< cchar > pszKeyString;		// points to a NULL terminated lowercase keystring
 	u32 nKeyStringLen;			// fclib_strlen on pszKeyString
 	u16 nNumFields;				// how many fields are contained in this table? (Max = FDATA_GAMFILE_MAX_FIELDS_PER_TABLE)
 	u16 nTableIndex;			// what table index is this in the file? (Max = FDATA_GAMFILE_MAX_TABLES-1)
-	FDataGamFile_Field_t *paFields;// points to nNumFields FDataGamFile_Field_t structs
+	FPtr32< FDataGamFile_Field_t > paFields;// points to nNumFields FDataGamFile_Field_t structs
 	
 
 	//////////////////////////////////////////////////////////////////////////////
@@ -537,7 +538,7 @@ enum {
 typedef struct {
 	u32 nBytesInFile;				// Total number of bytes in the file	
 	u32 nNumTables;					// How many tables are there? (MAX = FDATA_GAMFILE_MAX_TABLES)
-	FDataGamFile_Table_t *paTables;	// points to nNumTables FDataGamFile_Table_t structs
+	FPtr32< FDataGamFile_Table_t > paTables;	// points to nNumTables FDataGamFile_Table_t structs
 
 	u32 nFlags;						// (FDATA_GAMFILE_FLAGS_...) used internally by the fgamedata.h system
 
@@ -656,7 +657,7 @@ typedef struct {
 typedef struct _FntFile_Font_t FDataFntFile_Font_t;
 
 struct _FntFile_Font_t {
-	FDataFntFile_Font_t *poFontNext;
+	FPtr32< FDataFntFile_Font_t > poFontNext;
 
 	FDataFntFile_Handle_t oHandle;
 
@@ -682,13 +683,13 @@ struct _FntFile_Font_t {
 	u8 uTexPages;
 
 	//Arrays
-	FDataFntFile_LetterBucket_t *paoLetterBuckets; //# of elements = uBuckets;
-	FDataFntFile_BucketLetter_t *paoBucketLetters; //# of elements = uBucketLetters;
-	FDataFntFile_Letter_t *paoFntLetters;          //# of elements = uFntLetters
+	FPtr32< FDataFntFile_LetterBucket_t > paoLetterBuckets; //# of elements = uBuckets;
+	FPtr32< FDataFntFile_BucketLetter_t > paoBucketLetters; //# of elements = uBucketLetters;
+	FPtr32< FDataFntFile_Letter_t > paoFntLetters;          //# of elements = uFntLetters
 
 	// runtime variables
-	CFTexInst *paoTexInsts; // count represented by uTexPages
-	u32 *pauTextLengthPerTexturePages; // (in chars) per texture pages. reset at every draw.Count Represented by uTexPages
+	FPtr32< CFTexInst > paoTexInsts; // count represented by uTexPages
+	FPtr32< u32 > pauTextLengthPerTexturePages; // (in chars) per texture pages. reset at every draw.Count Represented by uTexPages
 
 	//////////////////////////////////////////////////////////////////////////////
 	// THIS FUNCTION MUST BE PRESENT AND MUST BE UPDATED FOR PASM TO WORK PROPERLY
@@ -763,7 +764,7 @@ typedef struct {
 	char szName[FDATA_AUDIO_FILENAME_LEN];
 	u32 uWaves;
 	FLink_t oLink;
-	void *pData;		// Points to data immediately following the last FDataWvbFile_Wave_t of this bank.
+	FPtr32< void > pData;		// Points to data immediately following the last FDataWvbFile_Wave_t of this bank.
 	u32 uDataLength;	// Length of data pointed to by pData (see above).
 
 
@@ -839,7 +840,7 @@ typedef enum {
 } FData_SFxBank_CmdType_e;
 
 typedef struct {
-	cchar *pszWavName;
+	FPtr32< cchar > pszWavName;
 	FAudio_WaveHandle_t WavHandle;
 	u32 nLoops;
 	f32 fUnitVolume;
@@ -861,7 +862,7 @@ typedef struct {
 
 typedef struct {
 	FData_SFxBank_CmdType_e nCmdType;
-	void *pCmdData;
+	FPtr32< void > pCmdData;
 
 
 	//////////////////////////////////////////////////////////////////////////////
@@ -875,9 +876,9 @@ typedef struct {
 } FData_SFxBank_Cmd_t;
 
 typedef struct {
-	cchar *pszName;
+	FPtr32< cchar > pszName;
 	u32 nNumCmds;
-	FData_SFxBank_Cmd_t *paCmds;
+	FPtr32< FData_SFxBank_Cmd_t > paCmds;
 	FSndFx_FxHandle_t hHandleToMyself;
 
 
@@ -893,10 +894,10 @@ typedef struct {
 } FData_SFxBank_Seq_t;
 
 typedef struct {
-	cchar *pszBankName;// no extension	
+	FPtr32< cchar > pszBankName;// no extension	
 	FAudio_BankHandle_t BankHandle;
 	u32 nNumSFx;
-	FData_SFxBank_Seq_t *paSeqs;
+	FPtr32< FData_SFxBank_Seq_t > paSeqs;
 	u32 nKey;	// to ensure that a handles are still valid
 
 

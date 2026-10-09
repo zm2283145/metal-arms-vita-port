@@ -310,6 +310,15 @@
 	#define FANG_X86_ASM 0
 #endif
 
+// FANG_POINTERS_FIT_32: TRUE on 64-bit builds that keep every game address below 4 GB (the x64
+// test build links with /LARGEADDRESSAWARE:NO; the PS5 build uses a low arena). Pointer values
+// then still fit the engine's 32-bit slots although sizeof(void *) is 8. (Console-port branch.)
+#if defined(_WIN64) || defined(__x86_64__) || defined(__aarch64__) || defined(__LP64__)
+	#define FANG_POINTERS_FIT_32 1
+#else
+	#define FANG_POINTERS_FIT_32 0
+#endif
+
 // SET THIS TO TRUE TO ENABLE DEVELOPMENT FEATURES THAT SHOULD NOT BE INCLUDED IN THE FINAL RETAIL GAME
 // SET TO FALSE WHEN COMPILING A RETAIL BUILD OF THE GAME
 #if defined( _FANGDEF_ENABLE_DEV_FEATURES )

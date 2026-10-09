@@ -19,6 +19,7 @@
 
 #ifndef _FMESH_H_
 #define _FMESH_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fdata.h"
@@ -207,15 +208,15 @@ struct FMeshMaterial_t
 	// WARNING:  FMeshMaterial_t is embedded in data exported by PASM
 	////////////////////////////////////////////////////////////////////////////
 
-	u32 *pnShLightRegisters;			// Pointer to shader's lighting register array
-	u32 *pnShSurfaceRegisters;			// Pointer to shader's surface register array
+	FPtr32< u32 > pnShLightRegisters;			// Pointer to shader's lighting register array
+	FPtr32< u32 > pnShSurfaceRegisters;			// Pointer to shader's surface register array
 	u8  nLightShaderIdx;				// Light Shader index for this material
 	u8  nSpecularShaderIdx;				// Specular Shader index for this material
 	u16 nSurfaceShaderIdx;				// Surface Shader index for this material
 
 	u32 nPartIDMask;					// A mask that has bits set for each mesh part ID that uses it
 	
-	void *pPlatformData;				// Pointer to the platform specific data for this material
+	FPtr32< void > pPlatformData;				// Pointer to the platform specific data for this material
 	
 	u8 nLODMask;						// A bit mask that identifies all of the LOD that use this material
 	u8 nDepthBiasLevel;					// 0=normal, 1=appear in front of 0, 2=appear in front of 1, etc. (negative values not allowed)
@@ -384,7 +385,7 @@ struct FMeshTexLayerID_t
 	
 	u8 nFlipPageCount;					// Number of texture flip pages in the palette
 	u8 nFramesPerFlip;					// Number of swap-buffer frames per flip
-	CFTexInst **apFlipPalette;			// Pointer to flip palette (array of CFTexInst pointers). Number of palette entries is nFlipPageCount.
+	FPtr32< CFTexInst * > apFlipPalette;	// slot is 4 bytes in the file; the palette array itself is allocated at run time			// Pointer to flip palette (array of CFTexInst pointers). Number of palette entries is nFlipPageCount.
 
 	CFVec2 m_ScrollSTPerSec;			// Describes the direction and rate at which the texture coordinates are scrolled
 	f32 m_fUVDegreeRotationPerSec;		// Describes the rotation degrees and direction (negative is counter-clockwise) per second
@@ -444,20 +445,20 @@ struct FMesh_t
 
 	f32 afLODDistance[FDATA_MAX_LOD_MESH_COUNT];
 
-	FMeshSeg_t		*aSeg;				// Base of segment array with public information
-	FMeshBone_t		*pBoneArray;		// Pointer to bone array (number of elements is nBoneCount) (NULL if nBoneCount is 0)
-	FMeshLight_t	*pLightArray;		// Pointer to light array (number of elements is nLightCount) (NULL if nLightCount is 0)
-	u8 				*pnSkeletonIndexArray;// Pointer to the skeleton index array used by FMeshBone_t::Skelton.nChildArrayStartIndex
-	FMeshMaterial_t	*aMtl;				// Pointer to the array of materials
+	FPtr32< FMeshSeg_t > aSeg;				// Base of segment array with public information
+	FPtr32< FMeshBone_t > pBoneArray;		// Pointer to bone array (number of elements is nBoneCount) (NULL if nBoneCount is 0)
+	FPtr32< FMeshLight_t > pLightArray;		// Pointer to light array (number of elements is nLightCount) (NULL if nLightCount is 0)
+	FPtr32< u8 > pnSkeletonIndexArray;// Pointer to the skeleton index array used by FMeshBone_t::Skelton.nChildArrayStartIndex
+	FPtr32< FMeshMaterial_t > aMtl;				// Pointer to the array of materials
 
-	FkDOP_Tree_t 	*paCollTree;		// Pointer to an array of the mesh collision data structures (1 per segment)
+	FPtr32< FkDOP_Tree_t > paCollTree;		// Pointer to an array of the mesh collision data structures (1 per segment)
 	
-	FMeshTexLayerID_t *pTexLayerIDArray;// Texture layer ID array. Each slot matches up with a corresponding slot in each instance of this mesh.
+	FPtr32< FMeshTexLayerID_t > pTexLayerIDArray;// Texture layer ID array. Each slot matches up with a corresponding slot in each instance of this mesh.
 
 	#if FANG_PLATFORM_PS2
 		FPS2Mesh_t *pMeshIS;			// Pointer to implementation-specific object data
 	#elif FANG_PLATFORM_DX
-		FDX8Mesh_t *pMeshIS;			// Pointer to implementation-specific object data
+		FPtr32< FDX8Mesh_t > pMeshIS;			// Pointer to implementation-specific object data
 	#elif FANG_PLATFORM_GC
 		FGCMesh_t *pMeshIS;				// Pointer to implementation-specific object data
 	#else

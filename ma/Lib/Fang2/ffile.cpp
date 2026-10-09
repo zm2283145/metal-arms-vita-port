@@ -138,7 +138,7 @@ BOOL ffile_ModuleStartup( void )
 {
 	u32 i;
 
-	FASSERT( (sizeof(int) >= sizeof(void *)) ); // No 64-bit pointers without 64-bit ints...
+	FASSERT( (sizeof(int) >= sizeof(void *)) || FANG_POINTERS_FIT_32 ); // No 64-bit pointers without 64-bit ints (or all addresses < 4 GB)...
 	FASSERT( (sizeof(int) >= sizeof(s32)) );
 	FASSERT( !_bModuleInitialized );
 

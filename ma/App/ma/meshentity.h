@@ -370,6 +370,10 @@ public:
 														//   and logic that provide blending.
 
 	CFColorRGB m_ColorTint;								// The tint that will be applied to the mesh immediately after creation
+	// Console-port branch: native copies of the world shape's mesh/lightmap name slots. Those slots
+	// are 4-byte FPtr32s on 64-bit builds, so the cchar** members point here instead.
+	cchar *m_pszShapeMeshName;
+	cchar *m_apszShapeLightMapNames[FWORLD_MAX_MESH_SHAPE_LIGHTMAPS];
 	cchar **m_papszLightMapNames;						// array of lightmap names from shape mesh
 	u16 *m_panLightMapMotifs;							// Pointer to the array of lightmap motifs from the shape mesh
 	ColorStream_t *m_paColorStreams;					// Color streams from shape mesh

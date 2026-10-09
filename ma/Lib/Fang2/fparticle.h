@@ -18,6 +18,7 @@
 //////////////////////////////////////////////////////////////////////////////////////
 #ifndef _FPARTICLE_H_
 #define _FPARTICLE_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fdata.h"
@@ -330,7 +331,7 @@ typedef struct {
 
 	// the following values do not animate over the different intensities
 	char szTextureName[FDATA_TEXNAME_LEN+1];
-	FTexDef_t *pTexDef;		// the loaded texture
+	FPtr32< FTexDef_t > pTexDef;		// the loaded texture
 	FParticleAnimFunc_t AnimAlphaInfo;
 	FParticleAnimFunc_t AnimScaleInfo;
 	FParticleAnimFunc_t AnimColorInfo;

@@ -19,6 +19,7 @@
 
 #ifndef _FWORLD_H_
 #define _FWORLD_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fmesh.h"
@@ -767,7 +768,7 @@ FCLASS_NOALIGN_PREFIX class CFWorldShapeSpline
 		u32 m_nPointCount;
 		BOOL m_bClosedSpline;// if TRUE, connect the last and first points yielding m_nPointCount segments, 
 							// if FALSE, don't connect the last and first points yielding m_nPointCount-1 segments
-		CFVec3 *m_pPtArray;
+		FPtr32< CFVec3 > m_pPtArray;
 
 		//////////////////////////////////////////////////////////////////////////////
 		// THIS FUNCTION MUST BE PRESENT AND MUST BE UPDATED FOR PASM TO WORK PROPERLY
@@ -868,7 +869,7 @@ struct ColorStream_t
 {
 	u16  nVBIndex; // vertex buffer index
 	u16  nColorCount;
-	void *paVertexColors; // pointer to color data (one color for each vertex in a platform specific format)
+	FPtr32< void > paVertexColors; // pointer to color data (one color for each vertex in a platform specific format)
 };
 
 // Mesh Shape:
@@ -881,15 +882,15 @@ struct ColorStream_t
 FCLASS_NOALIGN_PREFIX class CFWorldShapeMesh 
 {
 	public:
-		cchar *m_pszMeshName;
-		cchar *m_papszLightMapName[FWORLD_MAX_MESH_SHAPE_LIGHTMAPS];
+		FPtr32< cchar > m_pszMeshName;
+		FPtr32< cchar > m_papszLightMapName[FWORLD_MAX_MESH_SHAPE_LIGHTMAPS];
 		u16 m_anLightMapMotif[FWORLD_MAX_MESH_SHAPE_LIGHTMAPS];
 		u32 m_nMeshInstFlags;
 		f32 m_fCullDist2;
 		CFColorRGB m_TintRGB;  // Tint to be applied to the mesh
 		u8  m_nColorStreamCount;
 		u8  __PAD[3];
-		ColorStream_t *m_paColorStreams;
+		FPtr32< ColorStream_t > m_paColorStreams;
 
 		//////////////////////////////////////////////////////////////////////////////
 		// THIS FUNCTION MUST BE PRESENT AND MUST BE UPDATED FOR PASM TO WORK PROPERLY
@@ -924,18 +925,18 @@ FCLASS_NOALIGN_PREFIX class CFWorldShapeInit
 
 		union 
 		{							// Pointer to the type-specific shape object:
-			void						*m_pShape;
-			CFWorldShapeLine			*m_pLine;
-			CFWorldShapeSpline			*m_pSpline;
-			CFWorldShapeBox				*m_pBox;
-			CFWorldShapeSphere			*m_pSphere;
-			CFWorldShapeCylinder		*m_pCylinder;
-			CFWorldShapeMesh			*m_pMesh;
+			FPtr32< void > m_pShape;
+			FPtr32< CFWorldShapeLine > m_pLine;
+			FPtr32< CFWorldShapeSpline > m_pSpline;
+			FPtr32< CFWorldShapeBox > m_pBox;
+			FPtr32< CFWorldShapeSphere > m_pSphere;
+			FPtr32< CFWorldShapeCylinder > m_pCylinder;
+			FPtr32< CFWorldShapeMesh > m_pMesh;
 		};
 
 		CFMtx43 m_Mtx43;				// Orientation of the shape (Mesh shapes may have non-unit scale, but all other shapes will ALWAYS have m_Mtx43 unit scale)
 		s32 m_nParentShapeIndex;		// The index of the CFWorldShapeInit in the init table that this shape is attached to (-1=not attached)
-		void *m_pGameData;				// Pointer to game-specific data (NULL=none)
+		FPtr32< void > m_pGameData;				// Pointer to game-specific data (NULL=none)
 
 		//////////////////////////////////////////////////////////////////////////////
 		// THIS FUNCTION MUST BE PRESENT AND MUST BE UPDATED FOR PASM TO WORK PROPERLY

@@ -19,6 +19,7 @@
 
 #ifndef _FGCMESH_H_
 #define _FGCMESH_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fGCvb.h"
@@ -38,7 +39,7 @@ struct FGC_DLCont_t;
 //
 typedef struct 
 {
-	FGC_DLCont_t *aDLContainer;			// Array of display list containers for this material
+	FPtr32< FGC_DLCont_t > aDLContainer;			// Array of display list containers for this material
 	u16 nDLContCount;					// Number of display list containers used
 	
 	void ChangeEndian( void )
@@ -58,10 +59,10 @@ typedef struct
 	u16 			nTD1MtxCount;		// Number of verts weighted to 1 matrix
 	u16 			nTD2MtxCount;		// Number of verts weighted to 2 matrices
 	u16 			nTD3or4MtxCount;	// Number of verts weighted to 3 or 4 matrices
-	FGCTransDesc_t	*pTransDesc;		// Pointer to the array of skin translations descriptions
+	FPtr32< FGCTransDesc_t > pTransDesc;		// Pointer to the array of skin translations descriptions
 	u32 			nSkinnedVerts;		// Number of skinned Verts
-	FGCSkinPosNorm_t*pSkinnedVerts;		// Pointer to the array of skinned verts
-	FGCWeights_t	*pSkinWeights;		// Pointer to the array of weights (one to one correspondence with position)
+	FPtr32< FGCSkinPosNorm_t > pSkinnedVerts;		// Pointer to the array of skinned verts
+	FPtr32< FGCWeights_t > pSkinWeights;		// Pointer to the array of weights (one to one correspondence with position)
 	
 																//   Indices are into FMesh_t::pTexLayerIDArray[]
 	void ChangeEndian( void )
@@ -86,7 +87,7 @@ typedef struct
 
 typedef struct FGCMesh_s 
 {
-	FMesh_t 	*pMesh;					// Pointer to platform-independent base object
+	FPtr32< FMesh_t > pMesh;					// Pointer to platform-independent base object
 
 	CFSphere 	AtRestBoundSphere_MS;	// Used only when nSegCount is 0
 
@@ -94,8 +95,8 @@ typedef struct FGCMesh_s
 	u8 			nVBCount;				// Number of vertex buffers used by this mesh
 	u16			nMtlCount;				// Number of materials in this node
 
-	FGCVB_t 		*aVB;				// Array of vertex buffer descriptors
-	FGCMeshSkin_t	*pMeshSkin;			// Pointer to the mesh skin, if there is one
+	FPtr32< FGCVB_t > aVB;				// Array of vertex buffer descriptors
+	FPtr32< FGCMeshSkin_t > pMeshSkin;			// Pointer to the mesh skin, if there is one
 	
 	void ChangeEndian( void )
 	{

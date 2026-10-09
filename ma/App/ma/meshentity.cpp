@@ -387,7 +387,10 @@ BOOL CMeshEntityBuilder::PostInterpretFixup( void ) {
 
 	// Handle static lighting
 	if ( pShapeMesh->m_papszLightMapName[0] )	{
-		m_papszLightMapNames = pShapeMesh->m_papszLightMapName;
+		for( u32 nLM = 0; nLM < FWORLD_MAX_MESH_SHAPE_LIGHTMAPS; ++nLM ) {
+			m_apszShapeLightMapNames[nLM] = pShapeMesh->m_papszLightMapName[nLM];
+		}
+		m_papszLightMapNames = m_apszShapeLightMapNames;
 		m_panLightMapMotifs = pShapeMesh->m_anLightMapMotif;
 	} else if ( pShapeMesh->m_nColorStreamCount ) {
 		m_paColorStreams = pShapeMesh->m_paColorStreams;
@@ -398,7 +401,8 @@ BOOL CMeshEntityBuilder::PostInterpretFixup( void ) {
 		// No meshes were specified in user props. Get from shape...
 
 		m_nMeshCount = 1;
-		m_ppszMeshNames = &pShapeMesh->m_pszMeshName;
+		m_pszShapeMeshName = pShapeMesh->m_pszMeshName;
+		m_ppszMeshNames = &m_pszShapeMeshName;
 	} else {
 		// One or more mesh names were specified...
 

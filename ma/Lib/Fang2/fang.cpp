@@ -771,6 +771,18 @@ void fang_Assert( cchar *pszFile, int nLine, cchar *pszExpr ) {
 		ExitProcess(3); // Engine globals require level shutdown; skip atexit on an aborted frame.
 	}
 
+	// Console-port branch: MA_PORT_ASSERTS=log records the assertion (above) and continues without a
+	// dialog; MA_PORT_ASSERTS=exit records it and exits. Used by unattended test runs so nothing is left
+	// waiting on the user's desktop.
+	char szAssertMode[16];
+	if( GetEnvironmentVariableA( "MA_PORT_ASSERTS", szAssertMode, sizeof(szAssertMode) ) > 0 ) {
+		if( !_stricmp( szAssertMode, "exit" ) ) {
+			DEVPRINTF( "MA_PORT_ASSERTS=exit: exiting after engine assertion.\n" );
+			ExitProcess(3);
+		}
+		return;
+	}
+
 	_snprintf( szMsgString, __MAX_MSG_LEN, "*** FANG ASSERTION FAILURE ***\n\nFile: %s\nLine: %i\nExpression: %s\n\nClick Ok to continue or Cancel to abort.", pszFile, nLine, pszExpr );
 
 #ifdef _UNICODE

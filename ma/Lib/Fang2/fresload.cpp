@@ -975,7 +975,7 @@ static FVisGeoHeader_t* _LoadMeshPortionOfWorld( FFileHandle hFile, FData_WorldF
 
 	// Setup the geo header	
 	VisGeoHeader.nMeshCount = pWorldFileHeader->nNumMeshes;
-	VisGeoHeader.papMeshArray = (FMesh_t **)pMeshInit;
+	VisGeoHeader.papMeshArray = (FPtr32< FMesh_t > *)pMeshInit;
 	
 	FResload_bLoadingWorld = TRUE;
 

@@ -19,6 +19,7 @@
 
 #ifndef _FGCDISPLAYLIST_H_
 #define _FGCDISPLAYLIST_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #if FANG_PLATFORM_GC
 #include "fgc.h"
@@ -63,7 +64,7 @@ struct FGC_DLCont_t
 	u8			nVBIndex;		// Index into the mesh's vertex buffers indicating which 
 	
 	u32 		nSize;			// size of pBuffer
-	void		*pBuffer;
+	FPtr32< void > pBuffer;
 	
 	FGCColor_t 	ConstantColor;
 

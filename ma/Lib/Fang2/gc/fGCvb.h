@@ -19,6 +19,7 @@
 
 #ifndef _FGCVB_H_
 #define _FGCVB_H_ 1
+#include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
 #include "fmath.h"
@@ -163,10 +164,10 @@ typedef struct
 	
 	u8				nGCVertexFormat;
 	
-	void			*pPosition;		// Pointer to the position data (in the case of skinned, position and normal)
-	FGCColor_t		*pDiffuse;		// Pointer to the diffuse color data (if any)
-	FGCST16_t		*pST;			// Pointer to the ST data
-	FGCNBT8_t		*pNBT;			// For bumpmapped objects, Pointer to the normal, binormal and tangents
+	FPtr32< void > pPosition;		// Pointer to the position data (in the case of skinned, position and normal)
+	FPtr32< FGCColor_t > pDiffuse;		// Pointer to the diffuse color data (if any)
+	FPtr32< FGCST16_t > pST;			// Pointer to the ST data
+	FPtr32< FGCNBT8_t > pNBT;			// For bumpmapped objects, Pointer to the normal, binormal and tangents
 
 	void GetPoint( u32 nIdx, CFVec3 &vResult )
 	{
