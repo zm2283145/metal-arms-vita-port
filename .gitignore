@@ -21,3 +21,7 @@ __pycache__/
 
 # The game's default log when run from the repo root without -log
 /ma_port.log
+
+# console-port branch: local build trees and logs
+build-*/
+build-logs/

@@ -40,7 +40,11 @@ carry over unchanged.
    - All other inline asm (fdx8math_vec/mtx/quat, the rest of fdx8gcmath_*) is already compiled
      out by the GC data layout (`FANG_WINGC`). The SSE intrinsics in `fdx8math_mtx.cpp` are too.
    - Verification: `portable_math_test` built in both trees + `tools/compare_portable_math.py`
-     (see "Checking" below).
+     (see "Checking" below). Result 2026-10-09: **PASS**. The SSE translations of all 10 quaternion
+     entry points are bit-identical to the asm over 20,000 random inputs each, including aliasing
+     cases. The x87 Acu* functions match exactly, fistp conversions are bit-identical (including
+     the original's 0x80000000 for out-of-range values), and the rsqrtss/rcpss approximations are
+     within their documented precision. Both `ma_port.exe` variants build.
 2. **Platform layer** - next. Put the Win32/DirectX-specific services behind small interfaces,
    with SDL2 as the first non-Windows implementation (SDL2 exists for both Vita and the PS5 SDK):
    - window / video mode / present: `port/pc_display.cpp`, `dx/fdx8vid.cpp`
@@ -75,13 +79,38 @@ carry over unchanged.
 
 ### Phase 3 - PS5 (13.60)
 
-- 64-bit cleanup first, done and tested as a **Windows x64** build (ASan available) before any
-  console build. `MA_X64_SCAN` gives the inventory (see below).
-- The resource loader pointerizes offsets inside structures read from disk. Every such structure
-  needs either a 64-bit in-memory twin built at load time, or a fixed 32-bit offset/handle
-  representation. AMX (SmallAMX) uses 32-bit cells and needs its 64-bit build mode or an
-  address-translation layer for natives.
-- Then ps5-payload-sdk + ps5-opengl (GL 3.3 Core), SDL2 bridge; package as a homebrew title folder.
+**x64 compile status (2026-10-09, `MA_X64_SCAN`):** the engine (Fang2), the AMX VM and all game code
+compile as x64 with **one** compile error: the port's own layout assertion in
+`ma/App/ma/Ai/AIGraph.cpp` (`sizeof(CAIGraph) == 40`). The `.gt` graph file is read directly into a
+`CAIGraph` whose pointer members hold 32-bit offsets. That is the general 64-bit pattern, caught at
+one place by a check. Pointer-size warnings before the macro fixes: **2,494 unique sites**.
+About 1,200 of them came from three macros (`FCLASS_STACKMEM_ALIGN`/`NOALIGN` debug asserts,
+`FANG_OFFSETOF`), now fixed. The remainder (see `docs/x64-scan.md`) falls into:
+
+| Pattern | Sites (approx.) | Fix |
+|---|---|---|
+| AMX script `cell` <-> object pointer (`MAScriptTypes.cpp`, natives in game code) | 361 | handle table: natives pass 32-bit handles, not raw pointers |
+| Opaque `u32` handle typedefs holding pointers (`FGameData*Handle_t`, `FAudio_*Handle_t`, ...) | ~90 | make the typedefs pointer-sized (`uintptr_t`) |
+| Offset-to-pointer fixups / pointer arithmetic through `u32` (resource loaders, `fvis`, `fworld`, `fanim`, `fsndfx`, `fgamedata`) | ~130 + structs | load-time conversion into 64-bit in-memory structs, or option A below |
+| Pointers stored in 32-bit fields (e.g. BotTalk `m_uData2`) | ~50 | widen the field |
+| Alignment math on `(u32)ptr` | dozens | `uintptr_t` |
+
+Two strategies, to decide after a hardware test on the console:
+
+- **A - low 4 GB arena (preferred if the PS5 allows it).** All engine memory already comes from
+  one place (`fang.cpp` `_Malloc`, then Fang's own heaps). If that block is mapped below 4 GB,
+  every engine pointer fits in 32 bits. On-disk structures can then keep 4-byte pointer slots
+  through a small `FPtr32<T>` wrapper, and most `(u32)ptr` casts stay correct for engine memory.
+  Remaining work: the AMX handle table, any pointer to CRT/system memory, and replacing raw `T*`
+  members in file structures with `FPtr32<T>`. **To verify:** whether a ps5-payload-sdk ELF can
+  `mmap` a fixed/low region (MAP_FIXED or MAP_32BIT style) on firmware 13.60. A ~20-line test
+  payload sent to the ELF loader answers this.
+- **B - full 64-bit.** Every file structure with pointer members gets a separate 64-bit
+  in-memory form built at load time. Correct everywhere, but it touches every resource type.
+
+Either way, do the work on a **Windows x64** build first (ASan, debugger) using the retail
+data, then move to ps5-payload-sdk + ps5-opengl (GL 3.3 Core) + SDL2, packaged as a homebrew title
+folder.
 
 ## Checking
 
@@ -98,9 +127,24 @@ Portable math equivalence (Windows, Visual Studio 2026 generator shown):
 64-bit inventory:
 
     cmake -S . -B build-x64scan -G "Visual Studio 18 2026" -A x64 -DMA_X64_SCAN=ON
-    cmake --build build-x64scan --config Release --target fang2 ma_game -- /p:BuildProjectReferences=false
+    cmake --build build-x64scan --config Release --target ma_shaders
+    cmake --build build-x64scan --config Release --target smallamx -- /t:Rebuild /p:BuildProjectReferences=false
+    cmake --build build-x64scan --config Release --target fang2    -- /t:Rebuild /p:BuildProjectReferences=false
+    cmake --build build-x64scan --config Release --target ma_game  -- /t:Rebuild /p:BuildProjectReferences=false
     python tools\x64_scan_report.py build-logs\x64scan-build.log > docs\x64-scan.md
+
+Build each library separately with `/t:Rebuild` so a failure in one doesn't hide the others' warnings.
 
 ## Status log
 
-- 2026-10-09: branch created; upstream `x86-port` merged (2 doc commits). Phase 1.1 implemented.
+- 2026-10-09: branch created; upstream `x86-port` merged (2 doc commits). Phase 1.1 (no x86 asm)
+  implemented and verified. x64 scan tooling added; Fang macros and Win64 window APIs made
+  pointer-safe; whole codebase compiles as x64 except the AIGraph layout assert.
+
+## Next steps
+
+1. Phase 1.2: SDL2 platform layer behind the existing Win32 code (window, input, audio, threads,
+   files), selectable with a CMake option so the Windows build stays as it is.
+2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
+3. PS5 hardware probe: tiny payload testing low-address `mmap` on 13.60 (decides strategy A vs B).
+4. AMX handle table (needed for PS5 under either strategy).

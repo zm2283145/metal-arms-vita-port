@@ -1,0 +1,1589 @@
+# x64 scan inventory
+
+Unique diagnostics: 2066 warnings, 1 errors.
+
+| Code | Meaning | Count |
+|---|---|---|
+| C4312 | integer of smaller size converted to pointer | 626 |
+| C4267 | size_t narrowed to 32-bit integer | 548 |
+| C4311 | pointer truncated to a smaller integer | 447 |
+| C4302 | truncation (pointer/handle to smaller type) | 445 |
+
+## By area (pointer-size warnings, excluding C4267)
+
+| Area | Count |
+|---|---|
+| `ma/Lib/Fang2` | 963 |
+| `ma/App/ma` | 519 |
+| `ma/Lib/SmallAMX` | 21 |
+| `port` | 15 |
+
+## Top files (pointer-size warnings, excluding C4267)
+
+| File | Count |
+|---|---|
+| `ma/App/ma/MAScriptTypes.cpp` | 294 |
+| `ma/Lib/Fang2/fvis.cpp` | 132 |
+| `ma/Lib/Fang2/dx/fdx8audio.cpp` | 89 |
+| `ma/Lib/Fang2/dx/fdx8load.cpp` | 81 |
+| `ma/Lib/Fang2/fgamedata.cpp` | 69 |
+| `ma/Lib/Fang2/FScriptTypes.cpp` | 68 |
+| `ma/Lib/Fang2/flinklist.cpp` | 57 |
+| `ma/Lib/Fang2/dx/fdx8sh.cpp` | 52 |
+| `ma/Lib/Fang2/fheap.cpp` | 35 |
+| `ma/Lib/Fang2/fsndfx.cpp` | 30 |
+| `ma/App/ma/Actor.cpp` | 30 |
+| `ma/Lib/Fang2/ftext.cpp` | 28 |
+| `ma/Lib/Fang2/fshaders.cpp` | 27 |
+| `ma/Lib/Fang2/fanim.cpp` | 26 |
+| `ma/Lib/Fang2/fang.cpp` | 25 |
+| `ma/App/ma/Ai/AIKnowledge.h` | 24 |
+| `ma/Lib/SmallAMX/amx.c` | 21 |
+| `ma/Lib/Fang2/fcamanim.cpp` | 21 |
+| `ma/Lib/Fang2/flinklist.inl` | 18 |
+| `ma/Lib/Fang2/dx/fDX8AMem.cpp` | 16 |
+| `ma/Lib/Fang2/Fworld.cpp` | 16 |
+| `ma/Lib/Fang2/faudio.cpp` | 14 |
+| `ma/App/ma/Ai/AIThoughtsGeneric.cpp` | 14 |
+| `ma/Lib/Fang2/frenderer.cpp` | 13 |
+| `ma/Lib/Fang2/fres.cpp` | 12 |
+| `ma/App/ma/Ai/AIBrainUtils.cpp` | 12 |
+| `ma/App/ma/BotTalkInst.cpp` | 12 |
+| `ma/Lib/Fang2/fresload.cpp` | 11 |
+| `ma/App/ma/BotTalkData.cpp` | 11 |
+| `ma/Lib/Fang2/fsound.cpp` | 10 |
+| `ma/Lib/Fang2/dx/fdx8tex.cpp` | 9 |
+| `ma/Lib/Fang2/FScriptSystem.cpp` | 9 |
+| `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp` | 8 |
+| `ma/Lib/Fang2/FScriptInst.cpp` | 8 |
+| `ma/App/ma/bot.cpp` | 8 |
+| `ma/Lib/Fang2/dx/fdx8file.cpp` | 6 |
+| `ma/Lib/Fang2/fhash.cpp` | 6 |
+| `ma/Lib/Fang2/Fmesh.cpp` | 6 |
+| `port/gcdata.cpp` | 6 |
+| `ma/App/ma/Ai/ftl.h` | 6 |
+
+## Errors (compilation blockers on x64)
+
+- `ma/App/ma/Ai/AIGraph.cpp:1283` C2338: static assertion failed: 'GameCube graph header layout changed'
+
+## All pointer-size warnings
+
+- `ma/App/ma/Actor.cpp:413` C4302: 'type cast': truncation from 'CMeshActor *' to 'cell'
+- `ma/App/ma/Actor.cpp:413` C4311: 'type cast': pointer truncation from 'CMeshActor *' to 'cell'
+- `ma/App/ma/Actor.cpp:420` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:436` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:443` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:450` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/Actor.cpp:457` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/App/ma/Actor.cpp:464` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/App/ma/Actor.cpp:480` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:508` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:524` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:531` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/App/ma/Actor.cpp:547` C4312: 'type cast': conversion from 'cell' to 'CMeshActor *' of greater size
+- `ma/App/ma/Actor.cpp:554` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/App/ma/Actor.cpp:900` C4302: 'type cast': truncation from 'CBotActor *' to 'cell'
+- `ma/App/ma/Actor.cpp:900` C4311: 'type cast': pointer truncation from 'CBotActor *' to 'cell'
+- `ma/App/ma/Actor.cpp:907` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:923` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:930` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:937` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/Actor.cpp:968` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:975` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/Actor.cpp:982` C4312: 'type cast': conversion from 'cell' to 'CFAnimInst *' of greater size
+- `ma/App/ma/Actor.cpp:1004` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:1026` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:1042` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:1049` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/App/ma/Actor.cpp:1065` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Actor.cpp:1072` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/App/ma/Actor.cpp:1089` C4312: 'type cast': conversion from 'cell' to 'CBotActor *' of greater size
+- `ma/App/ma/Ai/AIBrainUtils.cpp:84` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:84` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:126` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:126` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:127` C4302: 'type cast': truncation from 'cchar **' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:127` C4311: 'type cast': pointer truncation from 'cchar **' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:316` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:316` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:317` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:317` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:318` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/Ai/AIBrainUtils.cpp:318` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:52` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:52` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:52` C4312: 'type cast': conversion from 'u32' to 'f32 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:53` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:53` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:53` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:68` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:68` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:68` C4312: 'type cast': conversion from 'u32' to 'u32 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:69` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:69` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:69` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:79` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:79` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:79` C4312: 'type cast': conversion from 'u32' to 'f32 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:80` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:80` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:80` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:95` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:95` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:95` C4312: 'type cast': conversion from 'u32' to 'u32 *' of greater size
+- `ma/App/ma/Ai/AIKnowledge.h:96` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:96` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/App/ma/Ai/AIKnowledge.h:96` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/App/ma/Ai/AIRulesGround.cpp:2539` C4302: 'type cast': truncation from 'CESpline *' to 'u32'
+- `ma/App/ma/Ai/AIRulesGround.cpp:2539` C4311: 'type cast': pointer truncation from 'CESpline *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:1131` C4302: 'type cast': truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:1131` C4311: 'type cast': pointer truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:1471` C4302: 'type cast': truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:1471` C4311: 'type cast': pointer truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:1946` C4302: 'type cast': truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:1946` C4311: 'type cast': pointer truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2007` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2007` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2044` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2044` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2063` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2063` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2926` C4302: 'type cast': truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGeneric.cpp:2926` C4311: 'type cast': pointer truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGround.cpp:149` C4302: 'type cast': truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGround.cpp:149` C4311: 'type cast': pointer truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGround.cpp:1220` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGround.cpp:1220` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGround.cpp:2806` C4302: 'type cast': truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/AIThoughtsGround.cpp:2806` C4311: 'type cast': pointer truncation from 'CAIBrain *' to 'u32'
+- `ma/App/ma/Ai/ftl.h:191` C4302: 'type cast': truncation from 'FLink_t *' to 'u32'
+- `ma/App/ma/Ai/ftl.h:191` C4311: 'type cast': pointer truncation from 'FLink_t *' to 'u32'
+- `ma/App/ma/Ai/ftl.h:443` C4302: 'type cast': truncation from 'FLink_t *' to 'u32'
+- `ma/App/ma/Ai/ftl.h:443` C4311: 'type cast': pointer truncation from 'FLink_t *' to 'u32'
+- `ma/App/ma/Ai/ftl.h:484` C4302: 'type cast': truncation from 'FLink_t *' to 'u32'
+- `ma/App/ma/Ai/ftl.h:484` C4311: 'type cast': pointer truncation from 'FLink_t *' to 'u32'
+- `ma/App/ma/AlarmSys.cpp:532` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/AlarmSys.cpp:532` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/AlarmSys.cpp:612` C4302: 'type cast': truncation from 'CAlarmNet *' to 'u32'
+- `ma/App/ma/AlarmSys.cpp:612` C4311: 'type cast': pointer truncation from 'CAlarmNet *' to 'u32'
+- `ma/App/ma/AlarmSys.cpp:664` C4302: 'type cast': truncation from 'CAlarmNet *' to 'u32'
+- `ma/App/ma/AlarmSys.cpp:664` C4311: 'type cast': pointer truncation from 'CAlarmNet *' to 'u32'
+- `ma/App/ma/BarterSystem.cpp:1262` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/BarterSystem.cpp:1262` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/BarterSystem.cpp:2204` C4302: 'type cast': truncation from 'void *' to 'FSndFx_BankHandle_t'
+- `ma/App/ma/BarterSystem.cpp:2204` C4311: 'type cast': pointer truncation from 'void *' to 'FSndFx_BankHandle_t'
+- `ma/App/ma/BarterSystem.cpp:2209` C4302: 'type cast': truncation from 'void *' to 'FSndFx_BankHandle_t'
+- `ma/App/ma/BarterSystem.cpp:2209` C4311: 'type cast': pointer truncation from 'void *' to 'FSndFx_BankHandle_t'
+- `ma/App/ma/BotDispenser.cpp:1153` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/BotDispenser.cpp:1153` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:176` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:176` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:181` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/App/ma/BotTalkData.cpp:193` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:193` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:198` C4312: 'type cast': conversion from 'u32' to 'char *' of greater size
+- `ma/App/ma/BotTalkData.cpp:244` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:244` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:250` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:250` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/App/ma/BotTalkData.cpp:254` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/App/ma/BotTalkInst.cpp:204` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:204` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:236` C4312: 'type cast': conversion from 'u32' to 'CFAudioStream *' of greater size
+- `ma/App/ma/BotTalkInst.cpp:430` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/App/ma/BotTalkInst.cpp:434` C4302: 'type cast': truncation from 'CFAudioStream *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:434` C4311: 'type cast': pointer truncation from 'CFAudioStream *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:529` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:529` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:844` C4312: 'type cast': conversion from 'u32' to 'CFAudioStream *' of greater size
+- `ma/App/ma/BotTalkInst.cpp:994` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/App/ma/BotTalkInst.cpp:998` C4302: 'type cast': truncation from 'CFAudioStream *' to 'u32'
+- `ma/App/ma/BotTalkInst.cpp:998` C4311: 'type cast': pointer truncation from 'CFAudioStream *' to 'u32'
+- `ma/App/ma/BuilderHelp.cpp:12` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/BuilderHelp.cpp:12` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/BuilderHelp.cpp:12` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/App/ma/BuilderHelp.cpp:16` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/BuilderHelp.cpp:16` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/BuilderHelp.cpp:16` C4312: 'type cast': conversion from 'u32' to 'BOOL *' of greater size
+- `ma/App/ma/ColiseumMiniGame.cpp:413` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/ColiseumMiniGame.cpp:413` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/ColiseumMiniGame.cpp:714` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/App/ma/ColiseumMiniGame.cpp:3015` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/ColiseumMiniGame.cpp:3016` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/ESwitch.cpp:455` C4302: 'type cast': truncation from 'CESwitch *' to 'cell'
+- `ma/App/ma/ESwitch.cpp:455` C4311: 'type cast': pointer truncation from 'CESwitch *' to 'cell'
+- `ma/App/ma/GeneralCorrosiveGame.cpp:1034` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/GeneralCorrosiveGame.cpp:1035` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/GeneralCorrosiveGame.cpp:1061` C4312: 'type cast': conversion from 'u32' to 'CBot *' of greater size
+- `ma/App/ma/GeneralCorrosiveGame.cpp:1094` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/GeneralCorrosiveGame.cpp:1097` C4312: 'type cast': conversion from 'u32' to 'CBot *' of greater size
+- `ma/App/ma/GeneralCorrosiveGame.cpp:1119` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/LightPool.h:48` C4302: 'type cast': truncation from 'CFLightPool *' to 'BOOL'
+- `ma/App/ma/LightPool.h:48` C4311: 'type cast': pointer truncation from 'CFLightPool *' to 'BOOL'
+- `ma/App/ma/MAScriptTypes.cpp:91` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:91` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:102` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:102` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:118` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:118` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:119` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:119` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:122` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:122` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:125` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:125` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:127` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:127` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:625` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:625` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:646` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:646` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:668` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:668` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:675` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:682` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:698` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:711` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:724` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:737` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:750` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:765` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:788` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:803` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:818` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:831` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:844` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:857` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:870` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:886` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:899` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:915` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:922` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:948` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:954` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:969` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:987` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1006` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1028` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1067` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1074` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1110` C4302: 'type cast': truncation from 'CAlarmNet *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1110` C4311: 'type cast': pointer truncation from 'CAlarmNet *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1118` C4312: 'type cast': conversion from 'cell' to 'CAlarmNet *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1128` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1131` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1140` C4312: 'type cast': conversion from 'cell' to 'CAlarmNet *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1156` C4312: 'type cast': conversion from 'cell' to 'CAlarmNet *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1188` C4302: 'type cast': truncation from 'CSpawnNet *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1188` C4311: 'type cast': pointer truncation from 'CSpawnNet *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1208` C4312: 'type cast': conversion from 'cell' to 'CSpawnNet *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1222` C4312: 'type cast': conversion from 'cell' to 'CSpawnNet *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1244` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1263` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1282` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1356` C4302: 'type cast': truncation from 'CMeshEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1356` C4311: 'type cast': pointer truncation from 'CMeshEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1370` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1370` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1377` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1397` C4312: 'type cast': conversion from 'cell' to 'FMesh_t *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1407` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1428` C4312: 'type cast': conversion from 'cell' to 'FMesh_t *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1437` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1463` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1487` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1510` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1533` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1557` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1580` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1611` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1641` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1671` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1702` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1821` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1821` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1845` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1855` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1870` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1870` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:1877` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1900` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1909` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1933` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1950` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:1975` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2000` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2057` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2058` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2059` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2135` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2136` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2191` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2198` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2222` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2229` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2253` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2260` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2306` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2321` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2344` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2375` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2376` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2400` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2428` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2453` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2477` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2501` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2525` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2549` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2573` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2619` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2626` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2641` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2648` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2663` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2670` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2702` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2717` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2774` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2820` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2833` C4312: 'type cast': conversion from 'cell' to 'CFAnimInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2853` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2879` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2905` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2934` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2969` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:2997` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3030` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3066` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3102` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3139` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3174` C4302: 'type cast': truncation from 'CBotTalkInst *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3174` C4311: 'type cast': pointer truncation from 'CBotTalkInst *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3182` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3202` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3203` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3237` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3238` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3263` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3280` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3301` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3322` C4312: 'type cast': conversion from 'cell' to 'CBotTalkInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3350` C4302: 'type cast': truncation from 'CBotGlitch *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3350` C4311: 'type cast': pointer truncation from 'CBotGlitch *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3356` C4312: 'type cast': conversion from 'cell' to 'CBotGlitch *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3365` C4312: 'type cast': conversion from 'cell' to 'CBotGlitch *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3371` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3442` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3442` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3454` C4312: 'type cast': conversion from 'cell' to 'CDoorEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3469` C4312: 'type cast': conversion from 'cell' to 'CDoorEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3482` C4312: 'type cast': conversion from 'cell' to 'CDoorEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3495` C4312: 'type cast': conversion from 'cell' to 'CDoorEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3510` C4312: 'type cast': conversion from 'cell' to 'CDoorEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3549` C4312: 'type cast': conversion from 'cell' to 'CFV3OPointPath1 *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3584` C4312: 'type cast': conversion from 'cell' to 'CFV3OPointPath2 *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3609` C4312: 'type cast': conversion from 'cell' to 'CFQuatSLERP *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3617` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3625` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3700` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3701` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3834` C4302: 'type cast': truncation from 'CFCamAnimInst *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3834` C4311: 'type cast': pointer truncation from 'CFCamAnimInst *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:3843` C4312: 'type cast': conversion from 'cell' to 'CFCamAnimInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3865` C4312: 'type cast': conversion from 'cell' to 'CFCamAnimInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:3887` C4312: 'type cast': conversion from 'cell' to 'CFCamAnimInst *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4068` C4302: 'type cast': truncation from 'CMAST_ETimer_t *' to 'u32'
+- `ma/App/ma/MAScriptTypes.cpp:4068` C4311: 'type cast': pointer truncation from 'CMAST_ETimer_t *' to 'u32'
+- `ma/App/ma/MAScriptTypes.cpp:4113` C4302: 'type cast': truncation from 'CMAST_ETimer_t *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4113` C4311: 'type cast': pointer truncation from 'CMAST_ETimer_t *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4119` C4312: 'type cast': conversion from 'cell' to 'CMAST_ETimer_t *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4138` C4312: 'type cast': conversion from 'cell' to 'CMAST_ETimer_t *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4157` C4312: 'type cast': conversion from 'cell' to 'CMAST_ETimer_t *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4218` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4237` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4256` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4267` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4278` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4289` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4300` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4311` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4322` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4333` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4344` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4619` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4645` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4662` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4682` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4700` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4720` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4736` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4753` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4879` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4879` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4885` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4908` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:4968` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4968` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4969` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4969` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4970` C4302: 'type cast': truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:4970` C4311: 'type cast': pointer truncation from 'CEntity *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5046` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5067` C4302: 'type cast': truncation from 'CFVerletTack *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5067` C4311: 'type cast': pointer truncation from 'CFVerletTack *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5078` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5096` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5115` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5143` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5162` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5183` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5190` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5211` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5218` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5237` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5262` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5284` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5301` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5318` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5336` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5343` C4302: 'type cast': truncation from 'CFVerletTack *' to 'u32'
+- `ma/App/ma/MAScriptTypes.cpp:5343` C4311: 'type cast': pointer truncation from 'CFVerletTack *' to 'u32'
+- `ma/App/ma/MAScriptTypes.cpp:5353` C4312: 'type cast': conversion from 'cell' to 'CFVerletTack *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5360` C4302: 'type cast': truncation from 'void *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5360` C4311: 'type cast': pointer truncation from 'void *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5377` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5402` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5429` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5455` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5482` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5514` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5543` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5569` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5593` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5616` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5639` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5662` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5685` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5708` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5721` C4302: 'type cast': truncation from 'CFVerletTack *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5721` C4311: 'type cast': pointer truncation from 'CFVerletTack *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5735` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5752` C4312: 'type cast': conversion from 'cell' to 'CMeshEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5776` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5801` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5818` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5840` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5860` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5880` C4312: 'type cast': conversion from 'cell' to 'CSplineActor *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:5899` C4302: 'type cast': truncation from 'CGeneralSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5899` C4311: 'type cast': pointer truncation from 'CGeneralSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5911` C4302: 'type cast': truncation from 'CHorizontalSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5911` C4311: 'type cast': pointer truncation from 'CHorizontalSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5923` C4302: 'type cast': truncation from 'CSwingingSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5923` C4311: 'type cast': pointer truncation from 'CSwingingSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5935` C4302: 'type cast': truncation from 'CStaticOrientationSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:5935` C4311: 'type cast': pointer truncation from 'CStaticOrientationSplineActor *' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:6001` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6002` C4312: 'type cast': conversion from 'cell' to 'CESpline *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6039` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6065` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6066` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6109` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6110` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6154` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6180` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6206` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6240` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6278` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6315` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6343` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6368` C4312: 'type cast': conversion from 'cell' to 'CVehicle *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6407` C4302: 'type cast': truncation from 'FExplosion_GroupHandle_t' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:6407` C4311: 'type cast': pointer truncation from 'FExplosion_GroupHandle_t' to 'cell'
+- `ma/App/ma/MAScriptTypes.cpp:6421` C4312: 'type cast': conversion from 'cell' to 'FExplosion_GroupHandle_t' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6428` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6560` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6585` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6608` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6632` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6660` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6672` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6685` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6686` C4312: 'type cast': conversion from 'cell' to 'CBot *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6719` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6731` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MAScriptTypes.cpp:6771` C4312: 'type cast': conversion from 'cell' to 'CEntity *' of greater size
+- `ma/App/ma/MuzzleFlash.cpp:333` C4302: 'type cast': truncation from 'CMuzzleFlash::CMuzzleFlashGroup *' to 'MuzzleFlash_GroupHandle_t'
+- `ma/App/ma/MuzzleFlash.cpp:333` C4311: 'type cast': pointer truncation from 'CMuzzleFlash::CMuzzleFlashGroup *' to 'MuzzleFlash_GroupHandle_t'
+- `ma/App/ma/MuzzleFlash.cpp:369` C4312: 'type cast': conversion from 'MuzzleFlash_GroupHandle_t' to 'CMuzzleFlash::CMuzzleFlashGroup *' of greater size
+- `ma/App/ma/MuzzleFlash.cpp:401` C4312: 'type cast': conversion from 'MuzzleFlash_GroupHandle_t' to 'CMuzzleFlash::CMuzzleFlashGroup *' of greater size
+- `ma/App/ma/MuzzleFlash.cpp:433` C4312: 'type cast': conversion from 'MuzzleFlash_GroupHandle_t' to 'CMuzzleFlash::CMuzzleFlashGroup *' of greater size
+- `ma/App/ma/MuzzleFlash.cpp:462` C4312: 'type cast': conversion from 'MuzzleFlash_GroupHandle_t' to 'CMuzzleFlash::CMuzzleFlashGroup *' of greater size
+- `ma/App/ma/SpaceDock.cpp:640` C4312: 'type cast': conversion from 'u32' to 'CEntity *' of greater size
+- `ma/App/ma/SpyVsSpy.cpp:7133` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/SpyVsSpy.cpp:7133` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/Tripwire.cpp:632` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Tripwire.cpp:632` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Tripwire.cpp:637` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Tripwire.cpp:637` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Tripwire.cpp:642` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/Tripwire.cpp:642` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/bot.cpp:1321` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:1321` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:1325` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:1325` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:8482` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:8482` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:8867` C4302: 'type cast': truncation from 'CBot *' to 'u32'
+- `ma/App/ma/bot.cpp:8867` C4311: 'type cast': pointer truncation from 'CBot *' to 'u32'
+- `ma/App/ma/botjumper.cpp:2592` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/App/ma/botjumper.cpp:2659` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/App/ma/botjumper.cpp:2659` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/App/ma/botpart.cpp:2847` C4302: 'type cast': truncation from 'void *const ' to 'u32'
+- `ma/App/ma/botpart.cpp:2847` C4311: 'type cast': pointer truncation from 'void *const ' to 'u32'
+- `ma/App/ma/botzombieboss.cpp:2759` C4302: 'type cast': truncation from 'CBotZombieBoss *' to 'u32'
+- `ma/App/ma/botzombieboss.cpp:2759` C4311: 'type cast': pointer truncation from 'CBotZombieBoss *' to 'u32'
+- `ma/App/ma/collectable.cpp:3486` C4302: 'type cast': truncation from 'CCollectable *' to 'u32'
+- `ma/App/ma/collectable.cpp:3486` C4311: 'type cast': pointer truncation from 'CCollectable *' to 'u32'
+- `ma/App/ma/cutscene.cpp:112` C4302: 'type cast': truncation from '_cutsceneStruct_t *' to 'cutscene_Handle_t'
+- `ma/App/ma/cutscene.cpp:112` C4311: 'type cast': pointer truncation from '_cutsceneStruct_t *' to 'cutscene_Handle_t'
+- `ma/App/ma/cutscene.cpp:133` C4312: 'type cast': conversion from 'BOOL' to '_cutsceneStruct_t *' of greater size
+- `ma/App/ma/eboomer.cpp:809` C4302: 'type cast': truncation from 'CEBoomer *' to 'u32'
+- `ma/App/ma/eboomer.cpp:809` C4311: 'type cast': pointer truncation from 'CEBoomer *' to 'u32'
+- `ma/App/ma/edetpackdrop.cpp:475` C4302: 'type cast': truncation from 'CEDetPackDrop *' to 'u32'
+- `ma/App/ma/edetpackdrop.cpp:475` C4311: 'type cast': pointer truncation from 'CEDetPackDrop *' to 'u32'
+- `ma/App/ma/edetpackdrop.cpp:479` C4302: 'type cast': truncation from 'CEDetPackDrop *' to 'u32'
+- `ma/App/ma/edetpackdrop.cpp:479` C4311: 'type cast': pointer truncation from 'CEDetPackDrop *' to 'u32'
+- `ma/App/ma/edetpackdrop.cpp:497` C4302: 'type cast': truncation from 'CEDetPackDrop *' to 'u32'
+- `ma/App/ma/edetpackdrop.cpp:497` C4311: 'type cast': pointer truncation from 'CEDetPackDrop *' to 'u32'
+- `ma/App/ma/entity.cpp:287` C4302: 'type cast': truncation from 'cchar **' to 'FGameDataTableHandle_t'
+- `ma/App/ma/entity.cpp:287` C4311: 'type cast': pointer truncation from 'cchar **' to 'FGameDataTableHandle_t'
+- `ma/App/ma/entity.cpp:5238` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/entity.cpp:5238` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/entity.h:590` C4302: 'type cast': truncation from 'CTripwire *const ' to 'BOOL'
+- `ma/App/ma/entity.h:590` C4311: 'type cast': pointer truncation from 'CTripwire *const ' to 'BOOL'
+- `ma/App/ma/eproj_saw.cpp:645` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/App/ma/eproj_saw.cpp:645` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/App/ma/game.cpp:3142` C4302: 'type cast': truncation from 'HWND' to 'u32'
+- `ma/App/ma/game.cpp:3142` C4311: 'type cast': pointer truncation from 'HWND' to 'u32'
+- `ma/App/ma/game.cpp:3143` C4302: 'type cast': truncation from 'HINSTANCE' to 'u32'
+- `ma/App/ma/game.cpp:3143` C4311: 'type cast': pointer truncation from 'HINSTANCE' to 'u32'
+- `ma/App/ma/gameloop.cpp:675` C4302: 'type cast': truncation from 'HWND' to 'u32'
+- `ma/App/ma/gameloop.cpp:675` C4311: 'type cast': pointer truncation from 'HWND' to 'u32'
+- `ma/App/ma/gameloop.cpp:676` C4302: 'type cast': truncation from 'HINSTANCE' to 'u32'
+- `ma/App/ma/gameloop.cpp:676` C4311: 'type cast': pointer truncation from 'HINSTANCE' to 'u32'
+- `ma/App/ma/level.cpp:1570` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/level.cpp:1570` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/level.cpp:1827` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/level.cpp:1827` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/App/ma/meshentity.cpp:405` C4302: 'type cast': truncation from 'cchar **' to 'FGameDataTableHandle_t'
+- `ma/App/ma/meshentity.cpp:405` C4311: 'type cast': pointer truncation from 'cchar **' to 'FGameDataTableHandle_t'
+- `ma/App/ma/meshentity.cpp:436` C4302: 'type cast': truncation from 'cchar **' to 'FGameDataTableHandle_t'
+- `ma/App/ma/meshentity.cpp:436` C4311: 'type cast': pointer truncation from 'cchar **' to 'FGameDataTableHandle_t'
+- `ma/App/ma/player.cpp:1812` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/player.cpp:1812` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `ma/App/ma/vehicle.cpp:360` C4302: 'type cast': truncation from 'CVehicle *' to 'u32'
+- `ma/App/ma/vehicle.cpp:360` C4311: 'type cast': pointer truncation from 'CVehicle *' to 'u32'
+- `ma/App/ma/vehicle.cpp:434` C4302: 'type cast': truncation from 'CVehicle *' to 'u32'
+- `ma/App/ma/vehicle.cpp:434` C4311: 'type cast': pointer truncation from 'CVehicle *' to 'u32'
+- `ma/Lib/Fang2/FMotionObj.cpp:133` C4302: 'type cast': truncation from 'CFMotionObj *' to 'u32'
+- `ma/Lib/Fang2/FMotionObj.cpp:133` C4311: 'type cast': pointer truncation from 'CFMotionObj *' to 'u32'
+- `ma/Lib/Fang2/FScriptInst.cpp:160` C4302: 'type cast': truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:160` C4311: 'type cast': pointer truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:175` C4302: 'type cast': truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:175` C4311: 'type cast': pointer truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:190` C4302: 'type cast': truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:190` C4311: 'type cast': pointer truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:206` C4302: 'type cast': truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptInst.cpp:206` C4311: 'type cast': pointer truncation from 'void *' to 'cell'
+- `ma/Lib/Fang2/FScriptSystem.cpp:402` C4302: 'type cast': truncation from 'CFEventListener *' to 'u32'
+- `ma/Lib/Fang2/FScriptSystem.cpp:402` C4311: 'type cast': pointer truncation from 'CFEventListener *' to 'u32'
+- `ma/Lib/Fang2/FScriptSystem.cpp:414` C4312: 'type cast': conversion from 'u32' to 'CFEventListener *' of greater size
+- `ma/Lib/Fang2/FScriptSystem.cpp:425` C4312: 'type cast': conversion from 'u32' to 'CFEventListener *' of greater size
+- `ma/Lib/Fang2/FScriptSystem.cpp:436` C4312: 'type cast': conversion from 'u32' to 'CFEventListener *' of greater size
+- `ma/Lib/Fang2/FScriptSystem.cpp:875` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/FScriptSystem.cpp:875` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/FScriptSystem.cpp:934` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/FScriptSystem.cpp:934` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/FScriptTypes.cpp:414` C4302: 'type cast': truncation from 'CFVec3A *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:414` C4311: 'type cast': pointer truncation from 'CFVec3A *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:423` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:433` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:445` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:466` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:558` C4302: 'type cast': truncation from 'FMesh_t *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:558` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:624` C4302: 'type cast': truncation from 'FAnim_t *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:624` C4311: 'type cast': pointer truncation from 'FAnim_t *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:639` C4302: 'type cast': truncation from 'CFAnimInst *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:639` C4311: 'type cast': pointer truncation from 'CFAnimInst *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:646` C4312: 'type cast': conversion from 'cell' to 'CFAnimInst *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:653` C4312: 'type cast': conversion from 'cell' to 'FAnim_t *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:673` C4312: 'type cast': conversion from 'cell' to 'CFAnimInst *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:689` C4312: 'type cast': conversion from 'cell' to 'CFAnimInst *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:818` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:839` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:860` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:881` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:902` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:921` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:940` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:961` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:982` C4302: 'type cast': truncation from 'CFV3OConst *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:982` C4311: 'type cast': pointer truncation from 'CFV3OConst *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:997` C4312: 'type cast': conversion from 'cell' to 'CFV3OConst *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1000` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1015` C4302: 'type cast': truncation from 'CFV3OPointPath1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1015` C4311: 'type cast': pointer truncation from 'CFV3OPointPath1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1030` C4302: 'type cast': truncation from 'CFV3OPointPath2 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1030` C4311: 'type cast': pointer truncation from 'CFV3OPointPath2 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1064` C4302: 'type cast': truncation from 'CFV3OLine1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1064` C4311: 'type cast': pointer truncation from 'CFV3OLine1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1078` C4312: 'type cast': conversion from 'cell' to 'CFV3OLine1 *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1081` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1084` C4312: 'type cast': conversion from 'cell' to 'CFVec3A *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1115` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1136` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1157` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1178` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1207` C4302: 'type cast': truncation from 'CFQOTwirlY *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1207` C4311: 'type cast': pointer truncation from 'CFQOTwirlY *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1222` C4312: 'type cast': conversion from 'cell' to 'CFQOTwirlY *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1247` C4302: 'type cast': truncation from 'CFQOTang1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1247` C4311: 'type cast': pointer truncation from 'CFQOTang1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1260` C4312: 'type cast': conversion from 'cell' to 'CFQOTang1 *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1263` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1296` C4302: 'type cast': truncation from 'CFQuatTang2 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1296` C4311: 'type cast': pointer truncation from 'CFQuatTang2 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1309` C4312: 'type cast': conversion from 'cell' to 'CFQuatTang2 *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1312` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1331` C4302: 'type cast': truncation from 'CFQuatTang3 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1331` C4311: 'type cast': pointer truncation from 'CFQuatTang3 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1344` C4312: 'type cast': conversion from 'cell' to 'CFQuatTang3 *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1347` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1366` C4302: 'type cast': truncation from 'CFQuatComp *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1366` C4311: 'type cast': pointer truncation from 'CFQuatComp *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1378` C4312: 'type cast': conversion from 'cell' to 'CFQuatComp *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1381` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1382` C4312: 'type cast': conversion from 'cell' to 'CFQuatObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1405` C4302: 'type cast': truncation from 'CFQuatLookAt1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1405` C4311: 'type cast': pointer truncation from 'CFQuatLookAt1 *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1417` C4312: 'type cast': conversion from 'cell' to 'CFQuatLookAt1 *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1420` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1431` C4312: 'type cast': conversion from 'cell' to 'CFVec3AObj *' of greater size
+- `ma/Lib/Fang2/FScriptTypes.cpp:1461` C4302: 'type cast': truncation from 'CFQuatSLERP *' to 'cell'
+- `ma/Lib/Fang2/FScriptTypes.cpp:1461` C4311: 'type cast': pointer truncation from 'CFQuatSLERP *' to 'cell'
+- `ma/Lib/Fang2/Fmesh.cpp:667` C4302: 'type cast': truncation from 'CFMtx43A **' to 'u32'
+- `ma/Lib/Fang2/Fmesh.cpp:667` C4311: 'type cast': pointer truncation from 'CFMtx43A **' to 'u32'
+- `ma/Lib/Fang2/Fmesh.cpp:667` C4312: 'type cast': conversion from 'u32' to 'CFMtx43A *' of greater size
+- `ma/Lib/Fang2/Fmesh.cpp:864` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/Fmesh.cpp:864` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/Fmesh.cpp:865` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/Fworld.cpp:395` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:395` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:400` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:400` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:410` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:410` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:421` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:421` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:428` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:428` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:432` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:432` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:432` C4312: 'type cast': conversion from 'u32' to 'ColorStream_t *' of greater size
+- `ma/Lib/Fang2/Fworld.cpp:437` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:437` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/Fworld.cpp:437` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:153` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:153` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:158` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:158` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:180` C4302: 'type cast': truncation from '_MemAlloc_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:180` C4311: 'type cast': pointer truncation from '_MemAlloc_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:278` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:278` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:278` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:303` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:303` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:303` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:324` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:324` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:374` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fDX8AMem.cpp:374` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:425` C4312: 'type cast': conversion from 'const FAudio_BankHandle_t' to 'const FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:446` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'const FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:553` C4312: 'type cast': conversion from 'const u32' to 'HWND' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1133` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1133` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1134` C4302: 'type cast': truncation from 'FDataWvbFile_Wave_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1134` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Wave_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1183` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1183` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1184` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1184` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1187` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1187` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1188` C4302: 'type cast': truncation from 'FDataWvbFile_Wave_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1188` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Wave_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1190` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1190` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1191` C4302: 'type cast': truncation from 'FDataWvbFile_Wave_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1191` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Wave_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1219` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1219` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1232` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1232` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1232` C4312: 'type cast': conversion from 'u32' to 'unsigned char *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1234` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1234` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1234` C4312: 'type cast': conversion from 'u32' to 'unsigned char *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1289` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1289` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1444` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1758` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1759` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1762` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1762` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1783` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1783` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1865` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1866` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1869` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1869` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1892` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1892` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1950` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1951` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1954` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1954` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1985` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:1985` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2070` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2071` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2074` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2074` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2108` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2108` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2490` C4302: 'type cast': truncation from 'void *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2490` C4311: 'type cast': pointer truncation from 'void *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2497` C4302: 'type cast': truncation from 'void *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2497` C4311: 'type cast': pointer truncation from 'void *' to 'FAudio_BankHandle_t'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2519` C4302: 'type cast': truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2519` C4311: 'type cast': pointer truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2527` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2548` C4302: 'type cast': truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2548` C4311: 'type cast': pointer truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2559` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2559` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:2562` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:3620` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:3767` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4169` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4175` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4193` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4257` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4273` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4361` C4302: 'type cast': truncation from '_Stream_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4361` C4311: 'type cast': pointer truncation from '_Stream_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4645` C4302: 'type cast': truncation from '_Stream_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4645` C4311: 'type cast': pointer truncation from '_Stream_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4678` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4725` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4742` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4759` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4771` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4788` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4833` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4855` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4887` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4906` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4915` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8audio.cpp:4988` C4312: 'type cast': conversion from 'u32' to '_Stream_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8file.cpp:439` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8file.cpp:439` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8file.cpp:445` C4312: 'type cast': conversion from 'u32' to 'HANDLE' of greater size
+- `ma/Lib/Fang2/dx/fdx8file.cpp:484` C4302: 'type cast': truncation from 'HANDLE' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8file.cpp:484` C4311: 'type cast': pointer truncation from 'HANDLE' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8file.cpp:633` C4312: 'type cast': conversion from 'u32' to 'HANDLE' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:72` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:72` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:72` C4312: 'type cast': conversion from 'u32' to 'FDX8Mesh_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:88` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:88` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:88` C4312: 'type cast': conversion from 'u32' to 'FMeshSeg_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:89` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:89` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:89` C4312: 'type cast': conversion from 'u32' to 'FMeshMaterial_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:90` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:90` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:90` C4312: 'type cast': conversion from 'u32' to 'FMeshBone_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:91` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:91` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:91` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:92` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:92` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:92` C4312: 'type cast': conversion from 'u32' to 'FMeshLight_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:93` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:93` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:93` C4312: 'type cast': conversion from 'u32' to 'FMeshTexLayerID_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:94` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:94` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:94` C4312: 'type cast': conversion from 'u32' to 'FDX8Mesh_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:116` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:116` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:116` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:117` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:117` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:117` C4312: 'type cast': conversion from 'u32' to 'u32 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:118` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:118` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:118` C4312: 'type cast': conversion from 'u32' to 'u32 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:121` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:121` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:121` C4312: 'type cast': conversion from 'u32' to 'FDX8MeshCluster_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:124` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:124` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:124` C4312: 'type cast': conversion from 'u32' to 'FDX8MeshStrip_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:133` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:133` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:133` C4312: 'type cast': conversion from 'u32' to 'FkDOP_Tree_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:140` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:140` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:140` C4312: 'type cast': conversion from 'u32' to 'FkDOP_Node_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:145` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:145` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:145` C4312: 'type cast': conversion from 'u32' to 'FkDOP_TriPacket_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:146` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:146` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:146` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:149` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:149` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:149` C4312: 'type cast': conversion from 'u32' to 'CFVec3 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:151` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:151` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:151` C4312: 'type cast': conversion from 'u32' to 'FkDOP_Interval_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:157` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:157` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:157` C4312: 'type cast': conversion from 'u32' to 'FDX8VB_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:158` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:158` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:158` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:159` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:159` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:159` C4312: 'type cast': conversion from 'u32' to 'void **' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:162` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:162` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:162` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:199` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:199` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:199` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:201` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:201` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:201` C4312: 'type cast': conversion from 'u32' to 'FDX8LightMapST_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:228` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:228` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:228` C4312: 'type cast': conversion from 'u32' to 'FDX8BasisVectors_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8load.cpp:254` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:254` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8load.cpp:254` C4312: 'type cast': conversion from 'u32' to 'IDirect3DVertexBuffer8 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8mesh.cpp:2446` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh.cpp:2446` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh.cpp:2450` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh.cpp:2450` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:344` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:344` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:670` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:670` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:893` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:893` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:1240` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8mesh_coll.cpp:1240` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8movie2.cpp:200` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8movie2.cpp:200` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8movie2.cpp:475` C4302: 'type cast': truncation from 'void *' to 'unsigned long'
+- `ma/Lib/Fang2/dx/fdx8movie2.cpp:475` C4311: 'type cast': pointer truncation from 'void *' to 'unsigned long'
+- `ma/Lib/Fang2/dx/fdx8movie2.cpp:591` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8padio.cpp:394` C4312: 'type cast': conversion from 'const u32' to 'HINSTANCE' of greater size
+- `ma/Lib/Fang2/dx/fdx8padio.cpp:458` C4312: 'type cast': conversion from 'const u32' to 'HWND' of greater size
+- `ma/Lib/Fang2/dx/fdx8psprite.cpp:186` C4302: 'type cast': truncation from 'FPSprite_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8psprite.cpp:186` C4311: 'type cast': pointer truncation from 'FPSprite_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1859` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1859` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1862` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1862` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1865` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1865` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1868` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:1868` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:2652` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3767` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3792` C4312: 'type cast': conversion from 'u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3795` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3816` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3837` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3850` C4312: 'type cast': conversion from 'u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:3858` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4091` C4312: 'type cast': conversion from 'const u32' to 'CFTexInst *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4167` C4312: 'type cast': conversion from 'const u32' to 'CFTexInst *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4237` C4312: 'type cast': conversion from 'const u32' to 'CFTexInst *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4282` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4331` C4312: 'type cast': conversion from 'const u32' to 'CFTexInst *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4360` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4395` C4312: 'type cast': conversion from 'const u32' to 'CFTexInst *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4426` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4430` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4470` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4485` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4486` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4556` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4591` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4594` C4302: 'type cast': truncation from 'FShTexInst_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4594` C4311: 'type cast': pointer truncation from 'FShTexInst_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4675` C4312: 'type cast': conversion from 'const u32' to 'const CFColorMotif *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4711` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4794` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:4804` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5046` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5050` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5138` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5148` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5166` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5175` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5249` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5259` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5300` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5303` C4302: 'type cast': truncation from 'FShTexInst_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5303` C4311: 'type cast': pointer truncation from 'FShTexInst_t *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5325` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5450` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5454` C4312: 'type cast': conversion from 'const u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5741` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8sh.cpp:5741` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8shadow.cpp:396` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8shadow.cpp:396` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8shadow.cpp:587` C4312: 'type cast': conversion from 'int' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8sysinfo.cpp:43` C4302: 'type cast': truncation from 'HKL' to 'u16'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4401` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4401` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4401` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4428` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4428` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4428` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4618` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4618` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/dx/fdx8tex.cpp:4618` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/dx/fdx8viewport.cpp:352` C4312: 'type cast': conversion from 'unsigned int' to 'FViewport_t *' of greater size
+- `ma/Lib/Fang2/dx/fdx8viewport.cpp:353` C4312: 'type cast': conversion from 'unsigned int' to 'FTexDef_t *' of greater size
+- `ma/Lib/Fang2/fDataStreaming.h:215` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fDataStreaming.h:215` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fDataStreaming.h:227` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fDataStreaming.h:227` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fRenderSort.cpp:603` C4312: 'type cast': conversion from 'u32' to 'CFColorMotif *' of greater size
+- `ma/Lib/Fang2/fRenderSort.cpp:620` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/falignedpool.cpp:138` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/falignedpool.cpp:138` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/falignedpool.cpp:138` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/falignedpool.cpp:174` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/falignedpool.cpp:174` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:383` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:383` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:393` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:393` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:429` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:429` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:443` C4302: 'type cast': truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:443` C4311: 'type cast': pointer truncation from 'const void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:478` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:478` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:489` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:489` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:520` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:520` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:533` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:533` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:645` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:645` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:653` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fang.cpp:947` C4302: 'type cast': truncation from '_MallocInfo_t *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:947` C4311: 'type cast': pointer truncation from '_MallocInfo_t *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:975` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:975` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:978` C4302: 'type cast': truncation from '_MallocInfo_t *' to 'u32'
+- `ma/Lib/Fang2/fang.cpp:978` C4311: 'type cast': pointer truncation from '_MallocInfo_t *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:163` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:163` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:163` C4312: 'type cast': conversion from 'u32' to 'FAnimBone_t *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:174` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:174` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:174` C4312: 'type cast': conversion from 'u32' to 'char *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:175` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:175` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:175` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:176` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:176` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:176` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:177` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:177` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:177` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:178` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:178` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:178` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:179` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:179` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:179` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:180` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:180` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:180` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fanim.cpp:1747` C4302: 'type cast': truncation from 'u8 **' to 'u32'
+- `ma/Lib/Fang2/fanim.cpp:1747` C4311: 'type cast': pointer truncation from 'u8 **' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:73` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/faudio.cpp:95` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/faudio.cpp:96` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:96` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:103` C4302: 'type cast': truncation from 'FDataWvbFile_Wave_t *' to 'FAudio_WaveHandle_t'
+- `ma/Lib/Fang2/faudio.cpp:103` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Wave_t *' to 'FAudio_WaveHandle_t'
+- `ma/Lib/Fang2/faudio.cpp:120` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/faudio.cpp:124` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:124` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:137` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/faudio.cpp:141` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:141` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'u32'
+- `ma/Lib/Fang2/faudio.cpp:159` C4312: 'type cast': conversion from 'FAudio_WaveHandle_t' to 'FDataWvbFile_Wave_t *' of greater size
+- `ma/Lib/Fang2/faudio.cpp:160` C4312: 'type cast': conversion from 'FAudio_BankHandle_t' to 'FDataWvbFile_Bank_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:87` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:87` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:87` C4312: 'type cast': conversion from 'u32' to 'FCamAnimKeyTime_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:88` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:88` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:88` C4312: 'type cast': conversion from 'u32' to 'FCamAnimKeyTimeIdx_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:89` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:89` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:89` C4312: 'type cast': conversion from 'u32' to 'FCamAnimKeyTimeIdx_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:90` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:90` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:90` C4312: 'type cast': conversion from 'u32' to 'FCamAnimKeyTimeIdx_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:91` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:91` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:91` C4312: 'type cast': conversion from 'u32' to 'FCamAnimFKey_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:92` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:92` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:92` C4312: 'type cast': conversion from 'u32' to 'FCamAnimTKey_t *' of greater size
+- `ma/Lib/Fang2/fcamanim.cpp:93` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:93` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcamanim.cpp:93` C4312: 'type cast': conversion from 'u32' to 'FCamAnimOKey_t *' of greater size
+- `ma/Lib/Fang2/fcoll_capsule.cpp:814` C4302: 'type cast': truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_capsule.cpp:814` C4311: 'type cast': pointer truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_capsule.cpp:1488` C4302: 'type cast': truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_capsule.cpp:1488` C4311: 'type cast': pointer truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_kDOP.cpp:409` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcoll_kDOP.cpp:409` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fcoll_sphere.cpp:650` C4302: 'type cast': truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_sphere.cpp:650` C4311: 'type cast': pointer truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_sphere.cpp:975` C4302: 'type cast': truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fcoll_sphere.cpp:975` C4311: 'type cast': pointer truncation from 'void *const ' to 'u32'
+- `ma/Lib/Fang2/fdata.h:493` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fdata.h:493` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fdata.h:493` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/fdatapool.cpp:160` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fdatapool.cpp:160` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fdebris.cpp:1734` C4312: 'type cast': conversion from 'unsigned int' to 'SmokeTrailAttrib_t *' of greater size
+- `ma/Lib/Fang2/fdebris.cpp:1781` C4312: 'type cast': conversion from 'unsigned int' to 'SmokeTrailAttrib_t *' of greater size
+- `ma/Lib/Fang2/fdebris.h:635` C4312: 'type cast': conversion from 'unsigned int' to 'SmokeTrailAttrib_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:243` C4302: 'type cast': truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:243` C4311: 'type cast': pointer truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:304` C4302: 'type cast': truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:304` C4311: 'type cast': pointer truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:319` C4302: 'type cast': truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:319` C4311: 'type cast': pointer truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:331` C4302: 'type cast': truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:331` C4311: 'type cast': pointer truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:345` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:386` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:388` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:388` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:403` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:430` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:432` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:432` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:452` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:460` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:469` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:528` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:641` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:754` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:768` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:768` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:788` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:792` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:804` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:804` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:892` C4302: 'type cast': truncation from 'FDataGamFile_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:892` C4311: 'type cast': pointer truncation from 'FDataGamFile_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:894` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:894` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:894` C4312: 'type cast': conversion from 'u32' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:901` C4302: 'type cast': truncation from 'FDataGamFile_Field_t *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:901` C4311: 'type cast': pointer truncation from 'FDataGamFile_Field_t *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:901` C4312: 'type cast': conversion from 'u32' to 'FDataGamFile_Field_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:911` C4302: 'type cast': truncation from 'cwchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:911` C4311: 'type cast': pointer truncation from 'cwchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:911` C4312: 'type cast': conversion from 'u32' to 'cwchar *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1043` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1043` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1049` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1049` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1192` C4302: 'type cast': truncation from 'cwchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1192` C4311: 'type cast': pointer truncation from 'cwchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1198` C4302: 'type cast': truncation from 'cwchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1198` C4311: 'type cast': pointer truncation from 'cwchar *' to 'u32'
+- `ma/Lib/Fang2/fgamedata.cpp:1339` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1345` C4302: 'type cast': truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1345` C4311: 'type cast': pointer truncation from 'FDataGamFile_Header_t *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1410` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1410` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1411` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1419` C4302: 'type cast': truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1419` C4311: 'type cast': pointer truncation from 'void *' to 'FGameDataFileHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1423` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1423` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1446` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1461` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1473` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1473` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1489` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1507` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1507` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1514` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1541` C4312: 'type cast': conversion from 'FGameDataTableHandle_t' to 'FDataGamFile_Table_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1552` C4312: 'type cast': conversion from 'FGameDataFileHandle_t' to 'FDataGamFile_Header_t *' of greater size
+- `ma/Lib/Fang2/fgamedata.cpp:1561` C4302: 'type cast': truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fgamedata.cpp:1561` C4311: 'type cast': pointer truncation from 'FDataGamFile_Table_t *' to 'FGameDataTableHandle_t'
+- `ma/Lib/Fang2/fhash.cpp:107` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fhash.cpp:107` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fhash.cpp:284` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fhash.cpp:284` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fhash.cpp:286` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fhash.cpp:286` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:471` C4302: 'type cast': truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:471` C4311: 'type cast': pointer truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:593` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:593` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:596` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:596` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:648` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:696` C4302: 'type cast': truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:696` C4311: 'type cast': pointer truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:703` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:705` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:719` C4302: 'type cast': truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:719` C4311: 'type cast': pointer truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:724` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:737` C4302: 'type cast': truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:737` C4311: 'type cast': pointer truncation from 'FHeapFrame_t' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:742` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:763` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:787` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:810` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:811` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:835` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:836` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:863` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:891` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:892` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:918` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:944` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:945` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fheap.cpp:991` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:991` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:1018` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:1018` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:1022` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.cpp:1022` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fheap.h:168` C4312: 'type cast': conversion from 'u32' to 'FHeapFrame_t' of greater size
+- `ma/Lib/Fang2/fheap.h:173` C4312: 'type cast': conversion from 'u32' to 'FHeapFrame_t' of greater size
+- `ma/Lib/Fang2/fheap.h:178` C4312: 'type cast': conversion from 'u32' to 'FHeapFrame_t' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:63` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:63` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:69` C4302: 'type cast': truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:69` C4311: 'type cast': pointer truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:69` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:88` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:88` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:89` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:89` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:126` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:126` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:127` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:127` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:144` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:144` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:144` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:165` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:165` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/flinklist.cpp:171` C4302: 'type cast': truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:171` C4311: 'type cast': pointer truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:171` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:194` C4302: 'type cast': truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:194` C4311: 'type cast': pointer truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:194` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:208` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:208` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:208` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:222` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:222` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:222` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:242` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:242` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:242` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:255` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:255` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:255` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:264` C4302: 'type cast': truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:264` C4311: 'type cast': pointer truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:264` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:328` C4302: 'type cast': truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:328` C4311: 'type cast': pointer truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:328` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:332` C4302: 'type cast': truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:332` C4311: 'type cast': pointer truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:332` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:334` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:334` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:334` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:355` C4302: 'type cast': truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:355` C4311: 'type cast': pointer truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:355` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:359` C4302: 'type cast': truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:359` C4311: 'type cast': pointer truncation from 'void *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:359` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.cpp:361` C4302: 'type cast': truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:361` C4311: 'type cast': pointer truncation from 'FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.cpp:361` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.inl:56` C4302: 'type cast': truncation from 'const void *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:56` C4311: 'type cast': pointer truncation from 'const void *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:56` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.inl:70` C4302: 'type cast': truncation from 'const void *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:70` C4311: 'type cast': pointer truncation from 'const void *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:70` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.inl:81` C4302: 'type cast': truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:81` C4311: 'type cast': pointer truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:84` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.inl:94` C4302: 'type cast': truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:94` C4311: 'type cast': pointer truncation from 'FLink_t *const ' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:97` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/flinklist.inl:107` C4302: 'type cast': truncation from 'const void *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:107` C4311: 'type cast': pointer truncation from 'const void *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:107` C4312: 'type cast': conversion from 's32' to 'FLink_t *' of greater size
+- `ma/Lib/Fang2/flinklist.inl:117` C4302: 'type cast': truncation from 'const FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:117` C4311: 'type cast': pointer truncation from 'const FLink_t *' to 's32'
+- `ma/Lib/Fang2/flinklist.inl:117` C4312: 'type cast': conversion from 's32' to 'void *' of greater size
+- `ma/Lib/Fang2/fmesh.h:1113` C4302: 'type cast': truncation from 'CFTexInst *' to 'u32'
+- `ma/Lib/Fang2/fmesh.h:1113` C4311: 'type cast': pointer truncation from 'CFTexInst *' to 'u32'
+- `ma/Lib/Fang2/fmesh_coll.cpp:304` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fmesh_coll.cpp:304` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:202` C4302: 'type cast': truncation from '_StateStackEntry_t *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:202` C4311: 'type cast': pointer truncation from '_StateStackEntry_t *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:202` C4312: 'type cast': conversion from 'u32' to '_StateStackEntry_t *' of greater size
+- `ma/Lib/Fang2/frenderer.cpp:537` C4302: 'type cast': truncation from '_StateStackEntry_t *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:537` C4311: 'type cast': pointer truncation from '_StateStackEntry_t *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:539` C4302: 'type cast': truncation from '_StateStackEntry_t *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:539` C4311: 'type cast': pointer truncation from '_StateStackEntry_t *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:550` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:550` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:550` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/frenderer.cpp:563` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:563` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/frenderer.cpp:563` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fres.cpp:815` C4302: 'type cast': truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:815` C4311: 'type cast': pointer truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:817` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fres.cpp:820` C4302: 'type cast': truncation from 'CFRes *' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:820` C4311: 'type cast': pointer truncation from 'CFRes *' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:1017` C4302: 'type cast': truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:1017` C4311: 'type cast': pointer truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:1019` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fres.cpp:1022` C4302: 'type cast': truncation from 'CFRes *' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:1022` C4311: 'type cast': pointer truncation from 'CFRes *' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:1032` C4302: 'type cast': truncation from 'CFRes *' to 'u32'
+- `ma/Lib/Fang2/fres.cpp:1032` C4311: 'type cast': pointer truncation from 'CFRes *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:985` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:985` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1003` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1003` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1060` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1060` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1067` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1067` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1074` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1074` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fresload.cpp:1074` C4312: 'type cast': conversion from 'u32' to 'FMesh_t *' of greater size
+- `ma/Lib/Fang2/fsh.h:186` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/fsh.h:186` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1009` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1009` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1018` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1018` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1019` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/fshaders.cpp:1025` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1025` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1026` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/fshaders.cpp:1047` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1047` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1048` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/fshaders.cpp:1066` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1066` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1078` C4302: 'type cast': truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1078` C4311: 'type cast': pointer truncation from 'CFColorMotif *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1113` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1113` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1114` C4312: 'type cast': conversion from 'u32' to 'CFColorMotif *' of greater size
+- `ma/Lib/Fang2/fshaders.cpp:1128` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1128` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1129` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/fshaders.cpp:1140` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1140` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1141` C4312: 'type cast': conversion from 'u32' to 'FShTexInst_t *' of greater size
+- `ma/Lib/Fang2/fshaders.cpp:1196` C4302: 'type cast': truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1196` C4311: 'type cast': pointer truncation from 'FMesh_t *' to 'u32'
+- `ma/Lib/Fang2/fshaders.cpp:1196` C4312: 'type cast': conversion from 'u32' to 'char *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:142` C4302: 'type cast': truncation from 'FData_SFxBank_Header_t *' to 'FSndFx_BankHandle_t'
+- `ma/Lib/Fang2/fsndfx.cpp:142` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Header_t *' to 'FSndFx_BankHandle_t'
+- `ma/Lib/Fang2/fsndfx.cpp:153` C4312: 'type cast': conversion from 'FSndFx_BankHandle_t' to 'FData_SFxBank_Header_t *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:155` C4302: 'type cast': truncation from 'FData_SFxBank_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:155` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:170` C4312: 'type cast': conversion from 'FSndFx_BankHandle_t' to 'FData_SFxBank_Header_t *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:172` C4302: 'type cast': truncation from 'FData_SFxBank_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:172` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:567` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:567` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:568` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:568` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:568` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:569` C4302: 'type cast': truncation from 'FData_SFxBank_Seq_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:569` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Seq_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:569` C4312: 'type cast': conversion from 'u32' to 'FData_SFxBank_Seq_t *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:573` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:573` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:573` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:574` C4302: 'type cast': truncation from 'FData_SFxBank_Cmd_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:574` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Cmd_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:574` C4312: 'type cast': conversion from 'u32' to 'FData_SFxBank_Cmd_t *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:577` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:577` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:577` C4312: 'type cast': conversion from 'u32' to 'void *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:582` C4302: 'type cast': truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:582` C4311: 'type cast': pointer truncation from 'cchar *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:582` C4312: 'type cast': conversion from 'u32' to 'cchar *' of greater size
+- `ma/Lib/Fang2/fsndfx.cpp:645` C4302: 'type cast': truncation from 'FData_SFxBank_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fsndfx.cpp:645` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Header_t *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:322` C4302: 'type cast': truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:322` C4311: 'type cast': pointer truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:388` C4302: 'type cast': truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:388` C4311: 'type cast': pointer truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:406` C4302: 'type cast': truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:406` C4311: 'type cast': pointer truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:406` C4312: 'type cast': conversion from 'u32' to 'CFSoundInfo *' of greater size
+- `ma/Lib/Fang2/fsound.cpp:432` C4302: 'type cast': truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:432` C4311: 'type cast': pointer truncation from 'CFSoundGroup *' to 'u32'
+- `ma/Lib/Fang2/fsound.cpp:432` C4312: 'type cast': conversion from 'u32' to 'CFSoundInfo *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:551` C4302: 'type cast': truncation from 'FDataFntFile_LetterBucket_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:551` C4311: 'type cast': pointer truncation from 'FDataFntFile_LetterBucket_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:551` C4312: 'type cast': conversion from 'u32' to 'FDataFntFile_LetterBucket_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:552` C4302: 'type cast': truncation from 'FDataFntFile_BucketLetter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:552` C4311: 'type cast': pointer truncation from 'FDataFntFile_BucketLetter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:552` C4312: 'type cast': conversion from 'u32' to 'FDataFntFile_BucketLetter_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:553` C4302: 'type cast': truncation from 'FDataFntFile_Letter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:553` C4311: 'type cast': pointer truncation from 'FDataFntFile_Letter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:553` C4312: 'type cast': conversion from 'u32' to 'FDataFntFile_Letter_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:575` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:575` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:889` C4302: 'type cast': truncation from '_FTextArea_t *' to 'FTextAreaHandle_t'
+- `ma/Lib/Fang2/ftext.cpp:889` C4311: 'type cast': pointer truncation from '_FTextArea_t *' to 'FTextAreaHandle_t'
+- `ma/Lib/Fang2/ftext.cpp:901` C4312: 'type cast': conversion from 'const FTextAreaHandle_t' to '_FTextArea_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:919` C4312: 'type cast': conversion from 'const FTextAreaHandle_t' to '_FTextArea_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:1656` C4312: 'type cast': conversion from 'const FTextAreaHandle_t' to '_FTextArea_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:1680` C4312: 'type cast': conversion from 'const FTextAreaHandle_t' to '_FTextArea_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:2511` C4302: 'type cast': truncation from 'FDataFntFile_LetterBucket_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2511` C4311: 'type cast': pointer truncation from 'FDataFntFile_LetterBucket_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2511` C4312: 'type cast': conversion from 'u32' to 'FDataFntFile_LetterBucket_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:2512` C4302: 'type cast': truncation from 'FDataFntFile_BucketLetter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2512` C4311: 'type cast': pointer truncation from 'FDataFntFile_BucketLetter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2512` C4312: 'type cast': conversion from 'u32' to 'FDataFntFile_BucketLetter_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:2513` C4302: 'type cast': truncation from 'FDataFntFile_Letter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2513` C4311: 'type cast': pointer truncation from 'FDataFntFile_Letter_t *' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2513` C4312: 'type cast': conversion from 'u32' to 'FDataFntFile_Letter_t *' of greater size
+- `ma/Lib/Fang2/ftext.cpp:2554` C4302: 'type cast': truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/ftext.cpp:2554` C4311: 'type cast': pointer truncation from 'FResFrame_t' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:680` C4312: 'type cast': conversion from 'unsigned int' to 'CFMeshInst *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:686` C4302: 'type cast': truncation from 'CFMeshInst *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:686` C4311: 'type cast': pointer truncation from 'CFMeshInst *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3380` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3380` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3380` C4312: 'type cast': conversion from 'u32' to 'FVisCellTreeNode_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3383` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3383` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3383` C4312: 'type cast': conversion from 'u32' to 'FVisPortal_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3386` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3386` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3386` C4312: 'type cast': conversion from 'u32' to 'FVisVolume_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3391` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3391` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3391` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3440` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3440` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3440` C4312: 'type cast': conversion from 'u32' to 'FVisCell_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3445` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3445` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3445` C4312: 'type cast': conversion from 'u32' to 'FVisPlane_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3449` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3449` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3449` C4312: 'type cast': conversion from 'u32' to 'FLightInit_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3596` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3596` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3596` C4312: 'type cast': conversion from 'u32' to 'FVisCellTreeNode_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3600` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3600` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3600` C4312: 'type cast': conversion from 'u32' to 'FVisPortal_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3604` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3604` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3604` C4312: 'type cast': conversion from 'u32' to 'FVisVolume_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3608` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3608` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3608` C4312: 'type cast': conversion from 'u32' to 'FVisCell_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3613` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3613` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3613` C4312: 'type cast': conversion from 'u32' to 'FLightInit_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3623` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3623` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3624` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3624` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3624` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3635` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3635` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3636` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3636` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3636` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3650` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3650` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3651` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3651` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3651` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3691` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3691` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3692` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3692` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3692` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3700` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3700` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3701` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3701` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3701` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3717` C4302: 'type cast': truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3717` C4311: 'type cast': pointer truncation from 'u8 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3718` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3718` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3718` C4312: 'type cast': conversion from 'u32' to 'u8 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3741` C4302: 'type cast': truncation from 'FVisCellTreeNode_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3741` C4311: 'type cast': pointer truncation from 'FVisCellTreeNode_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3741` C4312: 'type cast': conversion from 'u32' to 'FVisCellTreeNode_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3752` C4302: 'type cast': truncation from 'FVisPortal_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3752` C4311: 'type cast': pointer truncation from 'FVisPortal_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3752` C4312: 'type cast': conversion from 'u32' to 'FVisPortal_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3767` C4302: 'type cast': truncation from 'u16 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3767` C4311: 'type cast': pointer truncation from 'u16 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3767` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3774` C4302: 'type cast': truncation from 'FVisVolume_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3774` C4311: 'type cast': pointer truncation from 'FVisVolume_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3774` C4312: 'type cast': conversion from 'u32' to 'FVisVolume_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3788` C4302: 'type cast': truncation from 'FVisPlane_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3788` C4311: 'type cast': pointer truncation from 'FVisPlane_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3788` C4312: 'type cast': conversion from 'u32' to 'FVisPlane_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3795` C4302: 'type cast': truncation from 'FVisCell_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3795` C4311: 'type cast': pointer truncation from 'FVisCell_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3795` C4312: 'type cast': conversion from 'u32' to 'FVisCell_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3805` C4302: 'type cast': truncation from 'FLightInit_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3805` C4311: 'type cast': pointer truncation from 'FLightInit_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3805` C4312: 'type cast': conversion from 'u32' to 'FLightInit_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3842` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3842` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3842` C4312: 'type cast': conversion from 'u32' to 'FVisCellTreeNode_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3847` C4302: 'type cast': truncation from 'FVisCellTreeNode_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3847` C4311: 'type cast': pointer truncation from 'FVisCellTreeNode_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3847` C4312: 'type cast': conversion from 'u32' to 'FVisCellTreeNode_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3850` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3850` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3850` C4312: 'type cast': conversion from 'u32' to 'FVisPortal_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3856` C4302: 'type cast': truncation from 'FVisPortal_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3856` C4311: 'type cast': pointer truncation from 'FVisPortal_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3856` C4312: 'type cast': conversion from 'u32' to 'FVisPortal_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3859` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3859` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3859` C4312: 'type cast': conversion from 'u32' to 'FVisVolume_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3864` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3864` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3864` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3869` C4302: 'type cast': truncation from 'u16 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3869` C4311: 'type cast': pointer truncation from 'u16 *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3869` C4312: 'type cast': conversion from 'u32' to 'u16 *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3873` C4302: 'type cast': truncation from 'FVisVolume_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3873` C4311: 'type cast': pointer truncation from 'FVisVolume_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3873` C4312: 'type cast': conversion from 'u32' to 'FVisVolume_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3876` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3876` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3876` C4312: 'type cast': conversion from 'u32' to 'FVisCell_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3881` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3881` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3881` C4312: 'type cast': conversion from 'u32' to 'FVisPlane_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3886` C4302: 'type cast': truncation from 'FVisPlane_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3886` C4311: 'type cast': pointer truncation from 'FVisPlane_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3886` C4312: 'type cast': conversion from 'u32' to 'FVisPlane_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3890` C4302: 'type cast': truncation from 'FVisCell_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3890` C4311: 'type cast': pointer truncation from 'FVisCell_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3890` C4312: 'type cast': conversion from 'u32' to 'FVisCell_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3893` C4302: 'type cast': truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3893` C4311: 'type cast': pointer truncation from 'FVisData_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3893` C4312: 'type cast': conversion from 'u32' to 'FLightInit_t *' of greater size
+- `ma/Lib/Fang2/fvis.cpp:3898` C4302: 'type cast': truncation from 'FLightInit_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3898` C4311: 'type cast': pointer truncation from 'FLightInit_t *' to 'u32'
+- `ma/Lib/Fang2/fvis.cpp:3898` C4312: 'type cast': conversion from 'u32' to 'FLightInit_t *' of greater size
+- `ma/Lib/Fang2/fwire.h:150` C4302: 'type cast': truncation from 'CFMeshPool *' to 'BOOL'
+- `ma/Lib/Fang2/fwire.h:150` C4311: 'type cast': pointer truncation from 'CFMeshPool *' to 'BOOL'
+- `ma/Lib/SmallAMX/amx.c:261` C4312: 'type cast': conversion from 'uint32_t' to 'AMX_NATIVE' of greater size
+- `ma/Lib/SmallAMX/amx.c:494` C4311: 'type cast': pointer truncation from 'u_char *' to 'ucell'
+- `ma/Lib/SmallAMX/amx.c:549` C4311: 'type cast': pointer truncation from 'u_char *' to 'ucell'
+- `ma/Lib/SmallAMX/amx.c:1051` C4311: 'type cast': pointer truncation from 'AMX_NATIVE' to 'uint32_t'
+- `ma/Lib/SmallAMX/amx.c:2575` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2594` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2602` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2608` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2614` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2620` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2626` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2632` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2638` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2644` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2650` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2656` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2662` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2668` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2976` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2977` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `ma/Lib/SmallAMX/amx.c:2982` C4312: 'type cast': conversion from 'cell' to 'cell *' of greater size
+- `port/coop_regression.cpp:118` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `port/coop_regression.cpp:118` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `port/coop_regression.cpp:808` C4302: 'type cast': truncation from 'CEntity *' to 'u32'
+- `port/coop_regression.cpp:808` C4311: 'type cast': pointer truncation from 'CEntity *' to 'u32'
+- `port/coop_regression.cpp:1031` C4302: 'type cast': truncation from 'CFV3OConst *' to 'cell'
+- `port/coop_regression.cpp:1031` C4311: 'type cast': pointer truncation from 'CFV3OConst *' to 'cell'
+- `port/gcaudio.cpp:309` C4302: 'type cast': truncation from 'FDataWvbFile_Bank_t *' to 'FAudio_BankHandle_t'
+- `port/gcaudio.cpp:309` C4311: 'type cast': pointer truncation from 'FDataWvbFile_Bank_t *' to 'FAudio_BankHandle_t'
+- `port/gcdata.cpp:259` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `port/gcdata.cpp:259` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `port/gcdata.cpp:404` C4302: 'type cast': truncation from 'FData_SFxBank_Cmd_t *' to 'u32'
+- `port/gcdata.cpp:404` C4311: 'type cast': pointer truncation from 'FData_SFxBank_Cmd_t *' to 'u32'
+- `port/gcdata.cpp:409` C4302: 'type cast': truncation from 'void *' to 'u32'
+- `port/gcdata.cpp:409` C4311: 'type cast': pointer truncation from 'void *' to 'u32'
+- `port/pc_input.cpp:450` C4312: 'type cast': conversion from 'u32' to 'HWND' of greater size
