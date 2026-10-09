@@ -118,6 +118,20 @@ Two strategies. **A is chosen**, after two hardware tests on the 13.60 console
 - **B - full 64-bit** (fallback). Every file structure with pointer members gets a separate 64-bit
   in-memory form built at load time. Correct everywhere, but it touches every resource type.
 
+**Things the Windows x64 build cannot catch** (MSVC is LLP64 with a 2-byte `wchar_t`; the PS5 and Vita
+compilers are not):
+
+- `wchar_t` is 4 bytes there. Fang's `wchar` is `u16` and the code has ~570 `L"..."` literals assigned
+  to `cwchar *`, plus ~11 files calling libc `wcs*`/`swprintf`. Plan: build with `-fshort-wchar` and
+  give the port its own 16-bit `wcs*` helpers (libc's assume 4 bytes). The GameCube path already has a
+  16-bit `_vsnwprintf` (`ftext.cpp`) and `fclib_wcs*`, which covers most uses.
+- `long` is 8 bytes on the PS5 (LP64). About 130 uses in Fang/game code to audit, mostly locals;
+  any in on-disk or saved structures must become `s32`/`u32`.
+- The profile save (`GameSave_ProfileData_t`) is written raw but holds no pointers: 26,724 bytes on both
+  Win32 and x64, now enforced by a `static_assert` in `gamesave.cpp` so a console build that changes it
+  fails to compile. In-memory checkpoint data does differ (x64 saves 202,848 bytes vs 200,384 for
+  wecdsneak01: whole structs with pointer members), which is fine because it never leaves the process.
+
 Either way, do the work on a **Windows x64** build first (ASan, debugger) using the retail
 data, then move to ps5-payload-sdk + ps5-opengl (GL 3.3 Core) + SDL2, packaged as a homebrew title
 folder.
@@ -169,16 +183,20 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
   the effect). The x64 build now takes all engine memory (`fang_Malloc`) from the low arena
   (`port/portable/low_arena.cpp`, enabled by `MA_LOW_ARENA`), the allocator the PS5 build will use;
   `low_arena_test` stress-tests it (also clean under ASan/UBSan/TSan on Linux).
+- 2026-10-09: x64 also matches Win32 on all 15 multiplayer maps (`--level`; we13multi13 exits on both)
+  and in 2-player campaign co-op (`--mission --coop 2`) on four missions. `port/ps5/lowmem_posix.cpp`
+  adds the rest of the PS5 low-memory runtime: `--wrap`ped malloc family, global `new`/`delete`, and
+  `port_RunOnLowStack` (game thread on an arena stack); `tools/ps5/ma_lowmem_probe.cpp` checks it and
+  passes on Linux x86-64; the PS5 run is pending (console was offline).
 
 ## Next steps
 
 1. Phase 1.2: SDL2 platform layer behind the existing Win32 code (window, input, audio, threads,
    files), selectable with a CMake option so the Windows build stays as it is.
 2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
-3. PS5 (strategy A): the low arena is done and used by every `fang_Malloc`. Still to do: send C++
-   `new`/`malloc` outside Fang there too (link with `--wrap=malloc` etc. in the PS5 build), and run
-   the game loop on a thread whose stack comes from the arena. Keep everything below 2 GB (image at
-   0x10000000, arena at 0x40000000) so no `u32`->`s32`->pointer sign extension can bite; that is also
-   what the `/LARGEADDRESSAWARE:NO` Windows build tests. Next x64 checks: saves, the AMX scripts in
-   longer play, multiplayer maps.
+3. PS5 (strategy A): low arena, wrapped malloc, global new/delete and the low-stack thread helper are
+   written (`port/portable/low_arena.cpp`, `port/ps5/lowmem_posix.cpp`); run `tools/ps5/ma_lowmem_probe.cpp`
+   on the console next. Keep everything below 2 GB (image at 0x10000000, arena at 0x40000000) so no
+   `u32`->`s32`->pointer sign extension can bite; the `/LARGEADDRESSAWARE:NO` Windows build tests the
+   same. Before the first console build: `-fshort-wchar` + 16-bit `wcs*`, and the `long` audit.
 4. Low-image loader for the game: grow `tools/ps5/ma_lowimg_stub.c` to load the game ELF from a file.

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""run_level_sweep.py - `-world-only` load test for every level on the Win32 and x64 builds.
+"""run_level_sweep.py - load/play test for every level on the Win32 and x64 builds.
+
+  --world (default) -world-only load of all 57 levels; --mission 25 s of each campaign mission;
+  --level 25 s of each multiplayer map via -level; --coop N adds -coop N; trailing args pick levels.
 
 Console-port branch. For each level, runs both builds (isolated save dir, no audio,
 MA_PORT_ASSERTS=log, MA_PORT_VOCAB_CHECK=1) and writes build-logs/sweep/summary.txt:
@@ -17,25 +20,30 @@ wewccomm_03 wewchold_01 wewhchase01 wewjjourn01 wewjjourn02 wewjjourn03 wewkrock
 wewrresrch3 wewrresrch4 wewtrace_01 wewzzombi01""".split()
 MODE = "world"
 argv = sys.argv[1:]
-if argv and argv[0] in ("--mission", "--world"):
+if argv and argv[0] in ("--mission", "--world", "--level"):
     MODE = argv[0][2:]; argv = argv[1:]
 if MODE == "mission":
     LEVELS = [l for l in LEVELS if not re.match(r"we\d\dmulti", l)]   # campaign worlds only
+elif MODE == "level":
+    LEVELS = [l for l in LEVELS if re.match(r"we\d\dmulti", l)]       # multiplayer maps (-level)
 SECS = 25
+EXTRA = []
+if "--coop" in argv: i = argv.index("--coop"); EXTRA = ["-coop", argv[i + 1]]; del argv[i:i + 2]
+TAG = MODE + ("-coop" if EXTRA else "")
 if argv: LEVELS = argv
 BUILDS = {"w32": r"build-base\Release\ma_port.exe", "x64": r"build-x64\Release\ma_port.exe"}
 OUT = r"build-logs\sweep"; os.makedirs(OUT, exist_ok=True); os.makedirs(r"build-logs\saves-test", exist_ok=True)
 env = dict(os.environ, MA_PORT_ASSERTS="log", MA_PORT_VOCAB_CHECK="1")
 
 def run(build, level):
-    log = rf"{OUT}\{build}-{MODE}-{level}.log"
+    log = rf"{OUT}\{build}-{TAG}-{level}.log"
     args = [os.path.join(R, BUILDS[build]), "-data", "gamedata/files", "-log", log, "-asset-log", rf"{OUT}\{build}-{level}-assets.txt",
-            "-save-dir", r"build-logs\saves-test", "-no-audio", "-discord-app-id", "off", "-res", "640x480"] + (["-world-only", level] if MODE == "world" else ["-mission", level])
+            "-save-dir", r"build-logs\saves-test", "-no-audio", "-discord-app-id", "off", "-res", "640x480"] + {"world": ["-world-only", level], "mission": ["-mission", level], "level": ["-level", level]}[MODE] + EXTRA
     p = subprocess.Popen(args, env=env)
     try: code = p.wait(timeout=(90 if MODE == "world" else SECS))
     except subprocess.TimeoutExpired: p.kill(); p.wait(); code = "timeout" if MODE == "world" else "ran"
     txt = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
-    if MODE == "mission": res = "RAN" if code == "ran" and "CRASH" not in txt else f"exit={code}"
+    if MODE != "world": res = "RAN" if code == "ran" and "CRASH" not in txt else f"exit={code}"
     elif "World-only load completed" in txt: res = "OK"
     elif "World-only load failed" in txt: res = "FAIL"
     else: res = f"exit={code}"
@@ -56,5 +64,5 @@ for lv in LEVELS:
     if xv: notes.append("x64-only vocab " + "; ".join(f"{t}@{f} {a}/{b}" for t, f, a, b in sorted(xv)[:6]))
     line = f"{lv:14s} w32={r['w32'][0]:8s} x64={r['x64'][0]:8s} {' | '.join(notes)}"
     lines.append(line); print(line, flush=True)
-    open(rf"{OUT}\summary-{MODE}.txt", "w").write("\n".join(lines) + "\n")
-open(rf"{OUT}\summary-{MODE}.txt", "a").write("SWEEP DONE\n")
+    open(rf"{OUT}\summary-{TAG}.txt", "w").write("\n".join(lines) + "\n")
+open(rf"{OUT}\summary-{TAG}.txt", "a").write("SWEEP DONE\n")

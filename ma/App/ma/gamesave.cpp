@@ -728,6 +728,9 @@ static void _checkpoint_ReOrientUser( void )
 //------------------------------------------------------------------------------
 
 BOOL checkpoint_InitSystem( void ) {
+	// Port: the profile record is written to disk raw, so every build (Win32, x64, consoles) must agree
+	// on its size; 26724 bytes on the Win32 and x64 builds. Catches 4-byte wchar_t or 8-byte long creeping in.
+	static_assert( sizeof( GameSave_ProfileData_t ) == 26724, "profile save layout changed" );
 	FTextArea_t TextArea;
 
 	// Set up "Checkpoint Saved" text box...

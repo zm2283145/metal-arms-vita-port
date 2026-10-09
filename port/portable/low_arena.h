@@ -26,6 +26,7 @@ void  *port_LowCalloc( size_t nCount, size_t nBytes );
 void  *port_LowRealloc( void *p, size_t nBytes );
 void   port_LowFree( void *p );
 size_t port_LowUsableSize( const void *p );
+int    port_LowOwns( const void *p );      // nonzero if p lies inside the arena reservation
 
 typedef struct {
 	size_t nBase, nSize;          // reservation

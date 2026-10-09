@@ -248,6 +248,10 @@ void *port_LowCalloc( size_t nCount, size_t nBytes ) {
 	return p;
 }
 
+int port_LowOwns( const void *p ) {
+	return g_bInit && (const uint8_t *)p >= g_pBase && (const uint8_t *)p < g_pBase + g_nSize;
+}
+
 size_t port_LowUsableSize( const void *p ) {
 	return p ? BlkSize( FromPayload( p ) ) - kHdr : 0;
 }
