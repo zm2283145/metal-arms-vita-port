@@ -423,7 +423,7 @@ bool sm1_Translate( const uint32_t *pTokens, uint32_t nCubeMask, uint32_t nSigne
 		s += "uniform vec4 vc[96];\n";
 		s += "uniform vec4 u_bgra[4];\n";
 		for( int i = 0; i < 16; i++ ) if( t.info.nInputMask & ( 1u << i ) ) s += "attribute vec4 d3d_in" + std::to_string( i ) + ";\n";
-		s += "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3, vt4, vt5, vt6, vt7;\nvarying float vfog;\n";
+		s += "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3;\n";
 		s += "float d3d_rcp( float x ) { return x == 0.0 ? 3.4e38 : 1.0 / x; }\n";
 		s += "float d3d_rsq( float x ) { float a = abs(x); return a == 0.0 ? 3.4e38 : inversesqrt(a); }\n";
 		s += "float d3d_log( float x ) { float a = abs(x); return a == 0.0 ? -3.4e38 : log2(a); }\n";
@@ -444,17 +444,18 @@ bool sm1_Translate( const uint32_t *pTokens, uint32_t nCubeMask, uint32_t nSigne
 			}
 		s += "\tint a0 = 0;\n\tfloat ofog = 1.0, opts = 1.0;\n";
 		s += "\td3d_pos = vec4(0.0, 0.0, 0.0, 1.0);\n\tvd0 = vec4(1.0); vd1 = vec4(0.0);\n";
-		s += "\tvt0 = vec4(0.0); vt1 = vec4(0.0); vt2 = vec4(0.0); vt3 = vec4(0.0); vt4 = vec4(0.0); vt5 = vec4(0.0); vt6 = vec4(0.0); vt7 = vec4(0.0);\n";
+		s += "\tvt0 = vec4(0.0); vt1 = vec4(0.0); vt2 = vec4(0.0); vt3 = vec4(0.0);\n";
+		s += "\tvec4 vt4 = vec4(0.0), vt5 = vec4(0.0), vt6 = vec4(0.0), vt7 = vec4(0.0);\t// oT4-oT7: no pixel shader reads them\n";
 		s += t.body;
 		s += "\tvd0 = clamp(vd0, 0.0, 1.0); vd1 = clamp(vd1, 0.0, 1.0);\n";
-		s += "\tvfog = ofog;\n\td3d_psize = opts;\n}\n";
+		s += "\td3d_psize = opts;\n}\n";
 	}
 	else
 	{
 		s += "uniform vec4 pc[8];\nuniform vec4 u_bumpmat[4];\n";
 		for( int i = 0; i < 4; i++ )
 			s += std::string( "uniform " ) + ( ( nCubeMask & ( 1u << i ) ) ? "samplerCube" : "sampler2D" ) + " s" + std::to_string( i ) + ";\n";
-		s += "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3, vt4, vt5, vt6, vt7;\nvarying float vfog;\n";
+		s += "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3;\n";
 		s += "vec4 d3d_signed( vec4 t ) { return vec4((t.xy * 255.0 - 128.0) / 127.0, t.zw); }\n";
 		s += t.decls;
 		s += "vec4 d3d_ps() {\n";

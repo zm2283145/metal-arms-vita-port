@@ -23,6 +23,7 @@
 #include "sm1_glsl.h"
 
 #include <algorithm>
+#include <unordered_map>
 #include <map>
 #include <set>
 #include <string>
@@ -226,6 +227,7 @@ struct VertexElem { int nReg; int nStream; UINT nOffset; BYTE nType; };
 class GLDevice : public StateDevice {
 public:
 	std::map<std::string, Program> programs;
+	std::unordered_map<uint64_t, Program *> fastPrograms;	// translated VS + PS: (vs id, ps id, cube, signed)
 	std::map<std::string, GLuint> shaders;				// compiled stage objects by key
 	std::map<std::string, std::string> shaderErrors;
 	std::map<uint64_t, GLuint> fbos;					// (texture id, target, level) x renderbuffer -> FBO
@@ -361,7 +363,7 @@ public:
 				if( ver != s->nVersion )
 				{
 					if( !bTouched ) { BindUnit( nUnitForUpload, g->target, g->id ); bTouched = true; }
-					Upload( s, tgt, lvl );
+					Upload( s, tgt, lvl, lvl + 1 == g->nLevels );
 					ver = s->nVersion;
 				}
 			}
@@ -371,12 +373,35 @@ public:
 		return g;
 	}
 
-	void Upload( MemSurface *s, GLenum tgt, UINT lvl )
+	// bLast: the texture's smallest level. OpenGL ES 2.0 has no GL_TEXTURE_MAX_LEVEL, so a mip chain
+	// that stops before 1x1 would be incomplete (it samples black with a mip filter): below the last
+	// D3D level, ES gets the rest of the chain box-filtered here.
+	void Upload( MemSurface *s, GLenum tgt, UINT lvl, bool bLast = false )
 	{
-		static std::vector<BYTE> buf;
+		static std::vector<BYTE> buf, half;
 		GLenum fmt, type;
 		_ConvertLevel( s->desc.Format, s->mem.data(), s->nPitch, s->desc.Width, s->desc.Height, buf, &fmt, &type );
 		glTexImage2D_( tgt, (GLint)lvl, fmt, (GLsizei)s->desc.Width, (GLsizei)s->desc.Height, 0, fmt, type, buf.data() );
+		if( !bES || !bLast || type != GL_UNSIGNED_BYTE ) return;
+		UINT w = s->desc.Width, h = s->desc.Height;
+		while( w > 1 || h > 1 )
+		{
+			const UINT nw = w > 1 ? w / 2 : 1, nh = h > 1 ? h / 2 : 1;
+			half.resize( (size_t)nw * nh * 4 );
+			for( UINT y = 0; y < nh; y++ )
+				for( UINT x = 0; x < nw; x++ )
+					for( int c = 0; c < 4; c++ )
+					{
+						const UINT x0 = x * 2 < w ? x * 2 : w - 1, x1 = x * 2 + 1 < w ? x * 2 + 1 : w - 1;
+						const UINT y0 = y * 2 < h ? y * 2 : h - 1, y1 = y * 2 + 1 < h ? y * 2 + 1 : h - 1;
+						const unsigned sum = buf[( (size_t)y0 * w + x0 ) * 4 + c] + buf[( (size_t)y0 * w + x1 ) * 4 + c] +
+							buf[( (size_t)y1 * w + x0 ) * 4 + c] + buf[( (size_t)y1 * w + x1 ) * 4 + c];
+						half[( (size_t)y * nw + x ) * 4 + c] = (BYTE)( ( sum + 2 ) / 4 );
+					}
+			buf.swap( half );
+			w = nw; h = nh;
+			glTexImage2D_( tgt, (GLint)++lvl, GL_RGBA, (GLsizei)w, (GLsizei)h, 0, GL_RGBA, GL_UNSIGNED_BYTE, buf.data() );
+		}
 	}
 
 	void ApplySampler( GLTex *g, int nStage )
@@ -530,6 +555,13 @@ public:
 	{
 		auto it = shaders.find( key );
 		if( it != shaders.end() ) return it->second;
+		if( const char *pszDump = getenv( "MA_PORT_GL_DUMP" ) )
+		{
+			// Test aid: every program stage as a file (glslangValidator can check them).
+			char sz[512];
+			snprintf( sz, sizeof(sz), "%s/%03zu.%s", pszDump, shaders.size(), type == GL_VERTEX_SHADER ? "vert" : "frag" );
+			if( FILE *f = fopen( sz, "w" ) ) { fprintf( f, "%s", src.c_str() ); fclose( f ); }
+		}
 		GLuint s = glCreateShader_( type );
 		const char *p = src.c_str();
 		glShaderSource_( s, 1, &p, nullptr );
@@ -548,7 +580,8 @@ public:
 		return s;
 	}
 
-	static const char *VaryingDecls() { return "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3, vt4, vt5, vt6, vt7;\nvarying float vfog;\n"; }
+	// The stage interface (sm1_glsl.h): two colours and four texture coordinates.
+	static const char *VaryingDecls() { return "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3;\n"; }
 
 	std::string VSEpilogue( bool bWritesPsize )
 	{
@@ -601,7 +634,8 @@ public:
 		s += "\tvec3 nrm = " + std::string( ( present & 8 ) ? "normalize( ( u_wv * vec4( d3d_in3.xyz, 0.0 ) ).xyz )" : "vec3( 0.0, 0.0, 1.0 )" ) + ";\n";
 		s += "\tvd0 = " + std::string( ( present & 32 ) ? In( 5 ) : "vec4( 1.0 )" ) + ";\n";
 		s += "\tvd1 = " + std::string( ( present & 64 ) ? In( 6 ) : "vec4( 0.0 )" ) + ";\n";
-		s += "\tvt0 = vec4( 0.0 ); vt1 = vec4( 0.0 ); vt2 = vec4( 0.0 ); vt3 = vec4( 0.0 ); vt4 = vec4( 0.0 ); vt5 = vec4( 0.0 ); vt6 = vec4( 0.0 ); vt7 = vec4( 0.0 );\n";
+		s += "\tvt0 = vec4( 0.0 ); vt1 = vec4( 0.0 ); vt2 = vec4( 0.0 ); vt3 = vec4( 0.0 );\n";
+		if( nStages > 4 ) nStages = 4;		// four texture coordinates in the interface
 		for( int i = 0; i < nStages; i++ )
 		{
 			const DWORD tci = aTss[i][D3DTSS_TEXCOORDINDEX];
@@ -615,7 +649,6 @@ public:
 			if( ( ttf & 0xFF ) != D3DTTFF_DISABLE ) tc = "( u_texm[" + std::to_string( i ) + "] * " + tc + " )";
 			s += "\tvt" + std::to_string( i ) + " = " + tc + ";\n";
 		}
-		s += "\tvfog = 1.0;\n";
 		if( aRenderStates[D3DRS_POINTSCALEENABLE] )
 			s += "\tfloat d = length( ( u_wv * pos ).xyz );\n"
 				 "\td3d_psize = u_vp.w * u_pointscale.x * sqrt( 1.0 / ( u_pointscale.y + u_pointscale.z * d + u_pointscale.w * d * d ) );\n";
@@ -717,7 +750,8 @@ public:
 			{
 				const bool bCube = apTex[i]->GetType() == D3DRTYPE_CUBETEXTURE;
 				const DWORD ttf = t[D3DTSS_TEXTURETRANSFORMFLAGS];
-				std::string coord = bSprite ? "vec4( gl_PointCoord.x, 1.0 - gl_PointCoord.y, 0.0, 1.0 )" : "vt" + si;
+				std::string coord = bSprite ? "vec4( gl_PointCoord.x, 1.0 - gl_PointCoord.y, 0.0, 1.0 )" : i < 4 ? "vt" + si : "vec4( 0.0 )";
+				if( i >= 4 ) _Once( "fixed-function stage 5+ has no texture coordinates" );
 				if( bCube ) s += "\ttex = textureCube( s" + si + ", " + coord + ".xyz );\n";
 				else if( ttf & D3DTTFF_PROJECTED )
 				{
@@ -740,6 +774,32 @@ public:
 	}
 
 	Program *GetProgram( const std::vector<VertexElem> &elems, bool bRhw, bool bSprite )
+	{
+		uint64_t nFastKey = 0;
+		if( pVS && pPS )
+		{
+			// Most draws: both stages translated; the program depends only on the shaders and the
+			// kind (2D / cube, signed) of the textures bound to stages 0-3.
+			uint32_t nKinds = 0;
+			for( int i = 0; i < 4; i++ )
+				if( apTex[i] )
+				{
+					const bool bCube = apTex[i]->GetType() == D3DRTYPE_CUBETEXTURE;
+					D3DSURFACE_DESC d = {};
+					if( bCube ) ((MemCube *)apTex[i])->GetLevelDesc( 0, &d ); else if( apTex[i]->GetType() == D3DRTYPE_TEXTURE ) ((MemTexture *)apTex[i])->GetLevelDesc( 0, &d );
+					nKinds |= ( bCube ? 1u : 0u ) << i;
+					nKinds |= ( _IsSignedFormat( d.Format ) ? 1u : 0u ) << ( i + 4 );
+				}
+			nFastKey = ( (uint64_t)(uint32_t)pVS->nId << 40 ) | ( (uint64_t)(uint32_t)pPS->nId << 8 ) | nKinds;
+			auto it = fastPrograms.find( nFastKey );
+			if( it != fastPrograms.end() ) return it->second;
+		}
+		Program *pr = GetProgramSlow( elems, bRhw, bSprite );
+		if( nFastKey ) fastPrograms[nFastKey] = pr;
+		return pr;
+	}
+
+	Program *GetProgramSlow( const std::vector<VertexElem> &elems, bool bRhw, bool bSprite )
 	{
 		std::string vsKey, psKey, vsSrc, psSrc;
 		bool bWritesPsize = false;

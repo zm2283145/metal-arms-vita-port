@@ -12,6 +12,25 @@
 // block of a higher bin.  A zero-size USED sentinel header terminates the arena.
 #include "low_arena.h"
 
+#if defined(__vita__)
+// 32-bit target: every pointer already fits in 32 bits, so the "arena" is the C heap.
+#include <malloc.h>
+#include <stdlib.h>
+#include <string.h>
+extern "C" {
+int    port_LowArenaInit( size_t, size_t ) { return 0; }
+void  *port_LowMalloc( size_t n ) { return memalign( 16, n ? n : 1 ); }
+void  *port_LowMemalign( size_t a, size_t n ) { return memalign( a < 16 ? 16 : a, n ? n : 1 ); }
+void  *port_LowCalloc( size_t c, size_t n ) { void *p = port_LowMalloc( c * n ); if( p ) memset( p, 0, c * n ); return p; }
+void  *port_LowRealloc( void *p, size_t n ) { return realloc( p, n ? n : 1 ); }
+void   port_LowFree( void *p ) { free( p ); }
+size_t port_LowUsableSize( const void *p ) { return p ? malloc_usable_size( (void *)p ) : 0; }
+int    port_LowOwns( const void *p ) { return p != NULL; }
+void   port_LowArenaGetStats( PortLowArenaStats_t *s ) { memset( s, 0, sizeof(*s) ); }
+int    port_LowArenaCheck( void ) { return 0; }
+}
+#else
+
 #include <string.h>
 #include <stdint.h>
 #include <mutex>
@@ -336,3 +355,5 @@ int port_LowArenaCheck( void ) {
 }
 
 } // extern "C"
+
+#endif // !__vita__

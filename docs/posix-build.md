@@ -1,4 +1,4 @@
-# POSIX build (Linux and PS5; Vita next)
+# POSIX build (Linux, PS5 and PS Vita)
 
 The same engine and game as the Windows build, compiled with clang for 64-bit POSIX targets. It has the
 PS5 toolchain's data model (LP64: 8-byte `long`; 4-byte `wchar_t` unless `-fshort-wchar`), the same
@@ -113,6 +113,29 @@ environment variables), the master file, log and saves live in `/data/metalarms`
 logged rather than prompted. `tools/ps5/ma_put.c` / `ma_put.py` copy files to the console and
 `tools/ps5/ps5_sweep.py` runs the level sweep there.
 
+## PS Vita (vitasdk)
+
+The Vita build compiles the same tree with clang (the MSVC-era code needs clang's
+`-fms-extensions` / `-fdelayed-template-parsing`) against vitasdk's newlib and libstdc++, and links
+with vitasdk's GCC driver (`cmake/vita-clang.cmake`). It is 32-bit, so there is no low arena and no
+malloc wrapping (`low_arena.cpp` forwards to the C heap); structure layouts match the 32-bit Windows
+build. `port/vita/platform_vita.cpp` gives the OpenGL device a vitaGL context (OpenGL ES; the
+generated GLSL goes through vitaGL's GLSL translator), maps buttons, sticks and both touch panels to
+an XInput pad and plays sound through `sceAudioOut`.
+
+    vdpm vitaGL vitaShaRK libmathneon SceShaccCgExt taihen kubridge       # vitasdk packages
+    cmake -S . -B build-vita -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/vita-clang.cmake \
+          -DVITASDK=$VITASDK -DMA_SHADER_HEADERS=<build-base/shaders>
+    ninja -C build-vita            # -> build-vita/MetalArms.vpk
+
+On the Vita: install the .vpk; copy `mettlearms_gc.mst` to `ux0:data/metalarms/` (log and saves go
+there too; `ux0:data/metalarms/args.txt` takes command-line arguments); vitaGL needs the system shader
+compiler at `ur0:data/libshacccg.suprx` (installed with ShaRKBR33D, as for other vitaGL ports).
+
+Controls: cross/circle/square/triangle = A/B/X/Y, L/R = left/right trigger, rear touch left/right
+half = White/Black, front touch left/right half = left/right stick click, start/select = Start/Back
+(a PS TV's DualShock adds the real L1/R1/L3/R3).
+
 ## Status (2026-10-09)
 
 - All 57 levels load with `-world-only`; every log is identical to the Windows x64 build's
@@ -130,5 +153,6 @@ logged rather than prompted. `tools/ps5/ma_put.c` / `ma_put.py` copy files to th
 - Rendering: the OpenGL device draws every level, the menus and multiplayer like the Windows build
   (Mesa llvmpipe on Linux; checked against Windows screenshots at a fixed frame rate). The SDL2 build
   runs in a Linux window with sound, keyboard, mouse look and controllers.
+- PS Vita: the whole tree builds and packs `MetalArms.vpk`; not yet run on hardware.
 - Next: the SDL build on the PS5 (OSMesa: Mesa on the CPU, so speed is the open question; the console's
   own GL, libSceGLSlimVSH, would be the faster route if homebrew can use it), then the Vita.

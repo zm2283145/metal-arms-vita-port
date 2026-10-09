@@ -25,7 +25,9 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <fnmatch.h>
+#if !defined(__vita__)
+	#include <fnmatch.h>
+#endif
 #include <pthread.h>
 #include <sched.h>
 #include <stdio.h>
@@ -98,6 +100,21 @@ static std::string _FixSlashes( const char *psz )
 	for( char &c : s ) if( c == '\\' ) c = '/';
 	if( s.size() >= 2 && s[1] == ':' && isalpha( (unsigned char)s[0] ) ) s.erase( 0, 2 );
 	return s;
+}
+
+// FindFirstFile masks: '*' and '?', case-insensitive (Win32 semantics; no fnmatch on the Vita).
+static bool _WildMatch( const char *pat, const char *s )
+{
+	const char *star = nullptr, *ss = s;
+	while( *s )
+	{
+		if( *pat == '?' || ( *pat && tolower( (unsigned char)*pat ) == tolower( (unsigned char)*s ) ) ) { pat++; s++; }
+		else if( *pat == '*' ) { star = pat++; ss = s; }
+		else if( star ) { pat = star + 1; s = ++ss; }
+		else return false;
+	}
+	while( *pat == '*' ) pat++;
+	return *pat == 0;
 }
 
 std::string port_PosixResolvePath( const char *pszPath, bool bForCreate )
@@ -328,6 +345,31 @@ extern "C" BOOL FileTimeToSystemTime( const FILETIME *pft, LPSYSTEMTIME p )
 	_ToSystemTime( (time_t)( v / 10000000ull ), (long)( ( v / 10000ull ) % 1000ull ), false, p );
 	return TRUE;
 }
+// File times from struct stat (newlib's has whole seconds only).
+#if defined(__vita__)
+	#define _MTime( st ) ( (st).st_mtime )
+	#define _MTimeNs( st ) 0l
+	#define _ATime( st ) ( (st).st_atime )
+	#define _ATimeNs( st ) 0l
+#else
+	#define _MTime( st ) ( (st).st_mtim.tv_sec )
+	#define _MTimeNs( st ) ( (long)(st).st_mtim.tv_nsec )
+	#define _ATime( st ) ( (st).st_atim.tv_sec )
+	#define _ATimeNs( st ) ( (long)(st).st_atim.tv_nsec )
+#endif
+
+#if defined(__vita__)
+// newlib has no timegm: seconds since 1970 for a UTC calendar date (days-from-civil).
+static time_t timegm( const struct tm *t )
+{
+	long y = t->tm_year + 1900, m = t->tm_mon + 1;
+	y -= m <= 2;
+	const long era = ( y >= 0 ? y : y - 399 ) / 400;
+	const long yoe = y - era * 400, doy = ( 153 * ( m + ( m > 2 ? -3 : 9 ) ) + 2 ) / 5 + t->tm_mday - 1;
+	const long days = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+	return (time_t)( days * 86400 + t->tm_hour * 3600 + t->tm_min * 60 + t->tm_sec );
+}
+#endif
 extern "C" BOOL SystemTimeToFileTime( const SYSTEMTIME *p, LPFILETIME pft )
 {
 	struct tm tmv = {};
@@ -373,7 +415,12 @@ extern "C" int MessageBoxA( HWND, LPCSTR pszText, LPCSTR pszCaption, UINT )
 extern "C" void ExitProcess( UINT nCode ) { fflush( NULL ); _exit( (int)nCode ); }
 extern "C" DWORD GetModuleFileNameA( HMODULE, LPSTR pszBuf, DWORD nSize )
 {
+#if defined(__vita__)
+	ssize_t n = snprintf( pszBuf, nSize, "app0:eboot.bin" );
+	if( n >= (ssize_t)nSize ) n = nSize ? (ssize_t)nSize - 1 : 0;
+#else
 	ssize_t n = readlink( "/proc/self/exe", pszBuf, nSize ? nSize - 1 : 0 );
+#endif
 	if( n < 0 ) { if( nSize ) pszBuf[0] = 0; return 0; }
 	pszBuf[n] = 0;
 	return (DWORD)n;
@@ -547,9 +594,14 @@ extern "C" HANDLE CreateThread( LPSECURITY_ATTRIBUTES, SIZE_T nStack, LPTHREAD_S
 	nWant = ( nWant + 16383 ) & ~(size_t)16383;
 	// Strategy A: the stack comes from the low arena, so locals whose address the engine keeps in a
 	// 32-bit field stay valid. (Kept for the life of the process: threads here are few and long-lived.)
+#if defined(__vita__)
+	void *pStack = nullptr;		// 32-bit: any stack will do
+	pthread_attr_setstacksize( &a, nWant );
+#else
 	void *pStack = port_LowMemalign( 16384, nWant );
 	if( pStack ) pthread_attr_setstack( &a, pStack, nWant );
 	else pthread_attr_setstacksize( &a, nWant );
+#endif
 	const int rc = pthread_create( &t->th, &a, _ThreadMain, t );
 	pthread_attr_destroy( &a );
 	if( rc ) { delete t; t_nLastError = ERROR_NOT_ENOUGH_MEMORY; return NULL; }
@@ -773,7 +825,9 @@ extern "C" BOOL MoveFileExA( LPCSTR pszFrom, LPCSTR pszTo, DWORD nFlags )
 	struct stat st;
 	if( !( nFlags & MOVEFILE_REPLACE_EXISTING ) && stat( to.c_str(), &st ) == 0 ) { t_nLastError = ERROR_ALREADY_EXISTS; return FALSE; }
 	if( rename( from.c_str(), to.c_str() ) ) { _SetErrno(); return FALSE; }
+#if !defined(__vita__)
 	if( nFlags & MOVEFILE_WRITE_THROUGH ) sync();
+#endif
 	return TRUE;
 }
 extern "C" BOOL MoveFileExW( LPCWSTR a, LPCWSTR b, DWORD n ) { return MoveFileExA( _Narrow( a ).c_str(), _Narrow( b ).c_str(), n ); }
@@ -810,8 +864,8 @@ extern "C" BOOL GetFileAttributesExA( LPCSTR psz, GET_FILEEX_INFO_LEVELS, LPVOID
 	if( stat( p.c_str(), &st ) ) { _SetErrno(); return FALSE; }
 	WIN32_FILE_ATTRIBUTE_DATA *d = (WIN32_FILE_ATTRIBUTE_DATA *)pInfo;
 	d->dwFileAttributes = _Attributes( st, p.c_str() );
-	d->ftCreationTime = d->ftLastWriteTime = _ToFileTime( st.st_mtim.tv_sec, st.st_mtim.tv_nsec );
-	d->ftLastAccessTime = _ToFileTime( st.st_atim.tv_sec, st.st_atim.tv_nsec );
+	d->ftCreationTime = d->ftLastWriteTime = _ToFileTime( _MTime( st ), _MTimeNs( st ) );
+	d->ftLastAccessTime = _ToFileTime( _ATime( st ), _ATimeNs( st ) );
 	d->nFileSizeHigh = (DWORD)( (uint64_t)st.st_size >> 32 );
 	d->nFileSizeLow = (DWORD)st.st_size;
 	return TRUE;
@@ -829,8 +883,8 @@ static bool _FillFind( FindHandle *f, WIN32_FIND_DATAA *pA, WIN32_FIND_DATAW *pW
 	WIN32_FIND_DATAA a;
 	memset( &a, 0, sizeof(a) );
 	a.dwFileAttributes = _Attributes( st, full.c_str() );
-	a.ftCreationTime = a.ftLastWriteTime = _ToFileTime( st.st_mtim.tv_sec, st.st_mtim.tv_nsec );
-	a.ftLastAccessTime = _ToFileTime( st.st_atim.tv_sec, st.st_atim.tv_nsec );
+	a.ftCreationTime = a.ftLastWriteTime = _ToFileTime( _MTime( st ), _MTimeNs( st ) );
+	a.ftLastAccessTime = _ToFileTime( _ATime( st ), _ATimeNs( st ) );
 	a.nFileSizeHigh = (DWORD)( (uint64_t)st.st_size >> 32 );
 	a.nFileSizeLow = (DWORD)st.st_size;
 	snprintf( a.cFileName, sizeof(a.cFileName), "%s", name.c_str() );
@@ -859,7 +913,7 @@ static HANDLE _FindFirst( const char *pszPattern, WIN32_FIND_DATAA *pA, WIN32_FI
 	FindHandle *f = new FindHandle;
 	f->dir = realDir;
 	while( dirent *e = readdir( d ) )
-		if( fnmatch( mask.c_str(), e->d_name, FNM_CASEFOLD ) == 0 ) f->names.push_back( e->d_name );
+		if( _WildMatch( mask.c_str(), e->d_name ) ) f->names.push_back( e->d_name );
 	closedir( d );
 	if( !_FillFind( f, pA, pW ) ) { delete f; t_nLastError = ERROR_FILE_NOT_FOUND; return INVALID_HANDLE_VALUE; }
 	return f;

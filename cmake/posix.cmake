@@ -1,12 +1,12 @@
 # posix.cmake - the non-Windows build of the port (console-port branch).
 #
-# Builds the same engine (Fang2 with its DX backend) and game as the Windows build, for 64-bit
-# POSIX targets: first a Linux x86-64 test build, then the PS5 (ps5-payload-sdk, clang) and the Vita.
+# Builds the same engine (Fang2 with its DX backend) and game as the Windows build for POSIX targets:
+# Linux x86-64, the PS5 (ps5-payload-sdk, clang) and the PS Vita (vitasdk, cmake/vita-clang.cmake).
 # The Win32 and Direct3D APIs the backend calls come from port/posix: Win32 and DirectX headers
 # (port/posix/include), a Win32 subset over POSIX (win32_posix.cpp), a software DirectSound mixer
-# (dsound_soft.cpp) and a Direct3D 9 device (d3d9_null.cpp: headless for now) under the existing
-# D3D8-on-D3D9 layer (port/compat). Everything keeps the GameCube data layout and the "strategy A"
-# memory model: all game memory below 4 GB (MA_LOW_ARENA), FPtr32 slots for on-disk pointers.
+# (dsound_soft.cpp) and Direct3D 9 devices (headless, OpenGL) under the existing D3D8-on-D3D9 layer
+# (port/compat). Everything keeps the GameCube data layout; the 64-bit targets add the "strategy A"
+# memory model (all game memory below 4 GB, MA_LOW_ARENA) for the FPtr32 slots of on-disk pointers.
 #
 #   cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMA_SHADER_HEADERS=<dir>
 #
@@ -17,8 +17,8 @@
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "The POSIX build needs clang (it uses -fms-extensions and -fdelayed-template-parsing).")
 endif()
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT PS5)
-    message(FATAL_ERROR "The POSIX build targets 64-bit hosts.")
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT PS5 AND NOT VITA)
+    message(FATAL_ERROR "The POSIX build targets 64-bit hosts (or the PS5 / the Vita through their toolchain files).")
 endif()
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,14 +36,16 @@ function(ma_posix_settings tgt)
     target_compile_definitions(${tgt} PRIVATE
         MA_POSIX NOMINMAX
         _FANGDEF_PLATFORM_WIN _FANGDEF_ENABLE_DEV_FEATURES _FANGDEF_WINGC _FANGDEF_NO_ASM
-        MA_NO_BINK __RADINEXE__ MA_LOW_ARENA MA_PC_INPUT
+        MA_NO_BINK __RADINEXE__ MA_PC_INPUT
+        $<$<NOT:$<BOOL:${VITA}>>:MA_LOW_ARENA>
         $<$<BOOL:${PS5}>:MA_PS5>
+        $<$<BOOL:${VITA}>:MA_VITA>
         $<$<CONFIG:Debug>:_DEBUG>
         $<$<NOT:$<CONFIG:Debug>>:NDEBUG _FANGDEF_TEST_BUILD>)
     target_compile_options(${tgt} PRIVATE
         -include ${CMAKE_SOURCE_DIR}/port/posix/include/posix_prefix.h
         -fshort-wchar -fms-extensions -fdelayed-template-parsing -fno-strict-aliasing -fwrapv
-        -fno-omit-frame-pointer $<$<NOT:$<BOOL:${PS5}>>:-fno-pie>
+        -fno-omit-frame-pointer $<$<NOT:$<OR:$<BOOL:${PS5}>,$<BOOL:${VITA}>>>:-fno-pie>
         -Wno-everything)
     target_include_directories(${tgt} PRIVATE
         ${CMAKE_SOURCE_DIR}/port/posix/include
@@ -95,7 +97,13 @@ function(ma_posix_executable name)
     cmake_parse_arguments(ARG "" "" "LIBS" ${ARGN})
     add_executable(${name} port/posix/main_posix.cpp port/screenshot_port.cpp ${ARG_UNPARSED_ARGUMENTS})
     ma_posix_settings(${name})
-    if(PS5)
+    if(VITA)
+        # 32-bit: no low arena, no malloc wrapping. vita-elf-create / vita-make-fself / vita-pack-vpk
+        # turn the ELF into an installable .vpk (port/vita/sce_sys has the LiveArea images).
+        target_link_libraries(${name} PRIVATE
+            -Wl,--start-group ma_game fang2 smallamx ma_posix ma_gl -Wl,--end-group ${ARG_LIBS})
+        return()
+    elseif(PS5)
         # ps5-payload-sdk: a position-independent payload that tools/ps5/ma_run.c loads at
         # 0x10000000 (the low arena sits at 0x40000000).
         target_link_libraries(${name} PRIVATE
@@ -114,6 +122,30 @@ function(ma_posix_executable name)
     target_link_options(${name} PRIVATE $<$<NOT:$<BOOL:${PS5}>>:-no-pie>
         -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=memalign,--wrap=posix_memalign,--wrap=aligned_alloc,--wrap=malloc_usable_size)
 endfunction()
+
+if(VITA)
+    # The PS Vita: vitaGL, sceCtrl / touch, sceAudioOut (port/vita/platform_vita.cpp).
+    set(MA_VITA_TITLE_ID "MTLA00001" CACHE STRING "Vita title ID (9 characters)")
+    ma_posix_executable(ma_port_vita port/vita/platform_vita.cpp
+        LIBS vitaGL vitashark SceShaccCgExt mathneon taihen_stub kubridge_stub SceShaccCg_stub
+             SceGxm_stub SceDisplay_stub SceCtrl_stub SceTouch_stub SceAudio_stub SceAppMgr_stub
+             SceAppUtil_stub SceCommonDialog_stub SceSysmodule_stub SceKernelDmacMgr_stub SceIme_stub
+             SceLibKernel_stub SceRtc_stub SceIofilemgr_stub pthread stdc++ m c)
+    set(_VB ${VITASDK}/bin)
+    add_custom_command(TARGET ma_port_vita POST_BUILD
+        COMMAND ${_VB}/vita-elf-create ma_port_vita ma_port_vita.velf
+        COMMAND ${_VB}/vita-make-fself -c -s ma_port_vita.velf eboot.bin
+        COMMAND ${_VB}/vita-mksfoex -s TITLE_ID=${MA_VITA_TITLE_ID} -d ATTRIBUTE2=12 "Metal Arms" param.sfo
+        COMMAND ${_VB}/vita-pack-vpk -s param.sfo -b eboot.bin
+            -a ${CMAKE_SOURCE_DIR}/port/vita/sce_sys/icon0.png=sce_sys/icon0.png
+            -a ${CMAKE_SOURCE_DIR}/port/vita/sce_sys/livearea/contents/bg.png=sce_sys/livearea/contents/bg.png
+            -a ${CMAKE_SOURCE_DIR}/port/vita/sce_sys/livearea/contents/startup.png=sce_sys/livearea/contents/startup.png
+            -a ${CMAKE_SOURCE_DIR}/port/vita/sce_sys/livearea/contents/template.xml=sce_sys/livearea/contents/template.xml
+            MetalArms.vpk
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+        COMMENT "Packing MetalArms.vpk")
+    return()
+endif()
 
 # Headless (no window, no GPU, no sound): the test build and the PS5's first target.
 ma_posix_executable(ma_port port/posix/platform_null.cpp)

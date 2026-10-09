@@ -19,6 +19,26 @@
 #include <pthread.h>
 #include <new>
 
+#if defined(__vita__)
+// 32-bit target: nothing to keep low. The game loop still gets its own thread with a large stack.
+namespace {
+struct LowStackCall { int (*pfn)( void * ); void *pArg; int nResult; };
+void *LowStackEntry( void *p ) { LowStackCall *c = (LowStackCall *)p; c->nResult = c->pfn( c->pArg ); return NULL; }
+}
+extern "C" int port_RunOnLowStack( int (*pfn)( void * ), void *pArg, size_t nStackBytes, int *pnResult ) {
+	pthread_attr_t attr;
+	pthread_attr_init( &attr );
+	pthread_attr_setstacksize( &attr, nStackBytes );
+	LowStackCall call = { pfn, pArg, 0 };
+	pthread_t th;
+	int rc = pthread_create( &th, &attr, LowStackEntry, &call );
+	pthread_attr_destroy( &attr );
+	if( rc == 0 ) rc = pthread_join( th, NULL );
+	if( rc == 0 && pnResult ) *pnResult = call.nResult;
+	return rc;
+}
+#else
+
 extern "C" {
 void  *__real_malloc( size_t );
 void   __real_free( void * );
@@ -122,3 +142,5 @@ extern "C" int port_RunOnLowStack( int (*pfn)( void * ), void *pArg, size_t nSta
 	if( rc == 0 && pnResult ) *pnResult = call.nResult;
 	return rc;
 }
+
+#endif // !__vita__

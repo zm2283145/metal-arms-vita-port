@@ -32,7 +32,8 @@ static void *_GetProc( const char *psz ) { return (void *)OSMesaGetProcAddress( 
 static void _GetDrawableSize( int *w, int *h ) { *w = s_nW; *h = s_nH; }
 static void _Swap( void ) {}
 
-static const PortGLPlatform s_Platform = { "POSIX OpenGL (OSMesa)", false, _MakeContext, _GetProc, _GetDrawableSize, _Swap };
+// MA_PORT_GL_ES=1: generate GLSL ES 1.00 (the Vita's dialect; Mesa accepts it in this context).
+static PortGLPlatform s_Platform = { "POSIX OpenGL (OSMesa)", false, _MakeContext, _GetProc, _GetDrawableSize, _Swap };
 
 void posix_PlatformInit( void )
 {
@@ -40,6 +41,7 @@ void posix_PlatformInit( void )
 	if( const char *psz = getenv( "MA_PORT_DISPLAY" ) ) sscanf( psz, "%dx%d", &w, &h );
 	port_PosixSetDisplaySize( w, h );
 	port_PosixInstallPresentTools();
+	s_Platform.bGLES = getenv( "MA_PORT_GL_ES" ) != nullptr;
 	port_GLInstall( &s_Platform );
 }
 void posix_PlatformShutdown( void ) {}

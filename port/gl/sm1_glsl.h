@@ -10,7 +10,8 @@
 //                                               the element whose semantic maps to N); uniform vec4
 //                                               u_bgra[4] component N = 1 swizzles a D3DCOLOR input
 //   vertex consts   uniform vec4 vc[96]
-//   varyings        vec4 vd0, vd1 (oD0, oD1), vt0..vt7 (oT0..oT7); float vfog
+//   varyings        vec4 vd0, vd1 (oD0, oD1), vt0..vt3 (oT0..oT3: ps_1_x reads at most four;
+//                   oT4..oT7 and oFog are written to locals, keeping within the Vita's varyings)
 //   vertex output   d3d_pos (vec4, D3D clip space): the device's epilogue converts it to gl_Position
 //                   (y flip, depth range, half-pixel offset) and sets gl_PointSize from d3d_psize
 //                   when the shader writes oPts (Sm1Info::bWritesPointSize), else from the device's
