@@ -18,6 +18,7 @@
 //////////////////////////////////////////////////////////////////////////////////////
 #include "fang.h"
 #include "fgamedata.h"
+#include <stdlib.h>
 #include "fclib.h"
 #include "fmath.h"
 #include "ffile.h"
@@ -49,7 +50,16 @@
 						   FGAMEDATA_FLAGS_STRING_TO_DEBRIS_MESH_SET | FGAMEDATA_FLAGS_STRING_TO_DECAL_DEF | \
 						   FGAMEDATA_FLAGS_STRING_PTR_TO_FPART_HANDLE )
 static FINLINE BOOL _EntryStoresPointer( const FGameData_TableEntry_t *pEntry ) {
-	return sizeof( void * ) == 8 && pEntry->nBytesForData == sizeof( void * ) &&
+	if( sizeof( void * ) != 8 ) {
+		return FALSE;
+	}
+	// FGAMEDATA_FLAGS_ALIGN_STRUCT64 marks the first entry of a nested struct whose start the compiler
+	// aligns to 8 on 64-bit builds (the previous struct ends with tail padding); the flat vocab cannot
+	// see struct boundaries otherwise.
+	if( pEntry->nFlags & FGAMEDATA_FLAGS_ALIGN_STRUCT64 ) {
+		return TRUE;
+	}
+	return pEntry->nBytesForData == sizeof( void * ) &&
 		   pEntry->GetDataType() == FGAMEDATA_VAR_TYPE_STRING && ( pEntry->nFlags & _VOCAB_PTR_FLAGS ) != 0;
 }
 // Aligns relative to the start of the destination struct (pBase), exactly like the compiler; the
@@ -776,6 +786,25 @@ BOOL fgamedata_GetTableData( FGameDataTableHandle_t hTableHandle,
 		pCurrentDest += pEntry->nBytesForData;
 	}
 
+	static int _nVocabCheck = -1;
+	if( _nVocabCheck < 0 ) {
+		const char *pszEnv = getenv( "MA_PORT_VOCAB_CHECK" );
+		_nVocabCheck = ( pszEnv && pszEnv[0] == '1' ) ? 1 : 0;
+	}
+	if( _nVocabCheck ) {
+		// Layout check (MA_PORT_VOCAB_CHECK=1, any build): reports tables whose vocab walk does not end at the
+		// destination size. Some tables legitimately differ on every build (short vocabs, arrays of
+		// structs), so compare a 32-bit run against a 64-bit run: entries that appear only on 64-bit mean a
+		// nested struct needs FGAMEDATA_FLAGS_ALIGN_STRUCT64.
+		static u32 _nX64VocabReports = 0;
+		u32 nEnd = (u32)( pCurrentDest - (u8 *)pDest );
+		if( nEnd != nNumDestBytes && ( ( nEnd + 7 ) & ~7u ) != nNumDestBytes && _nX64VocabReports < 200 ) {
+			++_nX64VocabReports;
+			DEVPRINTF( "VOCABCHECK: table '%s' in '%s': vocab walk ends at %u bytes but the destination is %u bytes (fields from %u).\n",
+				fgamedata_GetTableName( hTableHandle ), fgamedata_GetFileNameFromTableHandle( hTableHandle ), nEnd, nNumDestBytes, nFieldStartIndex );
+		}
+	}
+
 	return TRUE;
 }
 
@@ -1052,11 +1081,11 @@ static u32 _CopyField( FDataGamFile_Field_t *pField, const FGameData_TableEntry_
 									  FGAMEDATA_FLAGS_STRING_TO_MOTIF_BASE | FGAMEDATA_FLAGS_STRING_TO_DEBRIS_MESH_SET |
 									  FGAMEDATA_FLAGS_STRING_TO_DECAL_DEF ) ) {
 					// Set string pointer to zero...
-					FASSERT( pEntry->nBytesForData >= sizeof( char * ) );
+					FASSERT( pEntry->nBytesForData >= sizeof( u32 ) );	// console-port: _StorePtrSlot handles 4-byte (motif/handle) slots
 					nNumBytesWritten = _StorePtrSlot( pDest, pEntry->nBytesForData, 0 );
 				} else if( pEntry->nFlags & FGAMEDATA_FLAGS_STRING_PTR_TO_FPART_HANDLE ) {
 					// Set string pointer to invalid handle...
-					FASSERT( pEntry->nBytesForData >= sizeof( char * ) );
+					FASSERT( pEntry->nBytesForData >= sizeof( u32 ) );	// console-port: _StorePtrSlot handles 4-byte (motif/handle) slots
 					nNumBytesWritten = _StorePtrSlot( pDest, pEntry->nBytesForData, (size_t)FPARTICLE_INVALID_HANDLE );
 				} else {
 					// Set first byte of string to NULL...
@@ -1193,11 +1222,11 @@ static u32 _CopyField( FDataGamFile_Field_t *pField, const FGameData_TableEntry_
 									  FGAMEDATA_FLAGS_STRING_TO_DAMAGE_PROFILE | FGAMEDATA_FLAGS_STRING_TO_ARMOR_PROFILE |
 									  FGAMEDATA_FLAGS_STRING_TO_MOTIF_BASE | FGAMEDATA_FLAGS_STRING_TO_DEBRIS_MESH_SET ) ) {
 					// Set string pointer to zero...
-					FASSERT( pEntry->nBytesForData >= sizeof( u16 * ) );
+					FASSERT( pEntry->nBytesForData >= sizeof( u32 ) );	// console-port: _StorePtrSlot handles 4-byte (motif/handle) slots
 					nNumBytesWritten = _StorePtrSlot( pDest, pEntry->nBytesForData, 0 );
 				} else if( pEntry->nFlags & FGAMEDATA_FLAGS_STRING_PTR_TO_FPART_HANDLE ) {
 					// Set string pointer to invalid handle...
-					FASSERT( pEntry->nBytesForData >= sizeof( u16 * ) );
+					FASSERT( pEntry->nBytesForData >= sizeof( u32 ) );	// console-port: _StorePtrSlot handles 4-byte (motif/handle) slots
 					nNumBytesWritten = _StorePtrSlot( pDest, pEntry->nBytesForData, (size_t)FPARTICLE_INVALID_HANDLE );
 				} else {
 					// Set first byte of string to NULL...
@@ -1231,7 +1260,7 @@ static u32 _CopyField( FDataGamFile_Field_t *pField, const FGameData_TableEntry_
 											  FGAMEDATA_FLAGS_STRING_TO_MOTIF_BASE | FGAMEDATA_FLAGS_STRING_TO_DEBRIS_MESH_SET ) ) {
 					// THESE FLAGS ARE NOT SUPPORTED FOR WIDESTRINGS!
 					FASSERT_MSG( 1, "Invalid usage of FGAMEDATA_FLAGS_STRINGS_* with a wide string resource!\n");  
-					FASSERT( pEntry->nBytesForData >= sizeof( u16 * ) );
+					FASSERT( pEntry->nBytesForData >= sizeof( u32 ) );	// console-port: _StorePtrSlot handles 4-byte (motif/handle) slots
 					nNumBytesWritten = _StorePtrSlot( pDest, pEntry->nBytesForData, 0 );
 
 				} else {

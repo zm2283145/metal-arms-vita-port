@@ -117,6 +117,10 @@ typedef enum {
 														FGAMEDATA_FLAGS_FLOAT_UNCLAMPED_PERCENT_TO_UNIT_FLOAT ),	
 	};
 
+// Console-port branch: marks the first vocab entry of a nested struct that the compiler aligns to 8 on
+// 64-bit builds (the preceding struct ends in tail padding). No effect on 32-bit builds.
+#define FGAMEDATA_FLAGS_ALIGN_STRUCT64		0x40000000
+
 typedef struct {
 	u32 nFlags;		 // see FGAMEDATA_FLAGS_ // [31..24] are used/usable, rest reserved as Data Type:
 	

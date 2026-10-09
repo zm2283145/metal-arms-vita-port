@@ -117,7 +117,9 @@ typedef struct {
 	BotTalkCsv_Action_t **ppActions;	// there are nActionCount of these structs
 } BotTalkCsv_ActionListTable_t;
 
-#define BOT_TALK_CSV_NUM_ELEMENTS_PER_ACTION		( sizeof( BotTalkCsv_Action_t ) >> 2 )
+// Console-port branch: 6 CSV columns per action (start, length, type + 3 type-specific). This was
+// sizeof( BotTalkCsv_Action_t ) >> 2, which only holds while pointers are 4 bytes.
+#define BOT_TALK_CSV_NUM_ELEMENTS_PER_ACTION		6
 
 #endif
 

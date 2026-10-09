@@ -9,7 +9,7 @@ os.makedirs(r"build-logs\saves-test", exist_ok=True)
 args = [exe, "-data", "gamedata/files", "-log", rf"build-logs\runs\{tag}.log",
         "-asset-log", rf"build-logs\runs\{tag}-assets.txt", "-save-dir", r"build-logs\saves-test",
         "-no-audio", "-discord-app-id", "off", "-res", "1280x720", "-shots", rf"build-logs\runs\shots-{tag}"] + extra
-env = dict(os.environ, MA_PORT_ASSERTS=os.environ.get('MA_PORT_ASSERTS', 'log'))
+env = dict(os.environ, MA_PORT_ASSERTS=os.environ.get('MA_PORT_ASSERTS', 'log'), MA_PORT_VOCAB_CHECK=os.environ.get('MA_PORT_VOCAB_CHECK', '1'))
 p = subprocess.Popen(args, env=env)
 try:
     code = p.wait(timeout=secs)
