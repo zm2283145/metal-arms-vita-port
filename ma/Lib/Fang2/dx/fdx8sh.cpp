@@ -28,7 +28,7 @@
 
 #include "fdx8mesh.h"
 
-#include "frendersort.h"
+#include "fRenderSort.h"
 #include "fcolor.h"
 #include "fshaders.h"
 #include "fperf.h"
@@ -3356,7 +3356,7 @@ BOOL _UseTrans(u32 shaderID)
 }
 
 //Calculates the number of passes based on the shader type.
-FINLINE u32 fsh_GetCurrentNumPasses(BOOL *pbFastPass)
+u32 fsh_GetCurrentNumPasses(BOOL *pbFastPass)		// port: not FINLINE (fdx8mesh.cpp calls it; C++ inline needs a definition there)
 {
 	u32 nRet = 1;
 	

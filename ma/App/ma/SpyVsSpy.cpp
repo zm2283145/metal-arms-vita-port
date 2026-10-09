@@ -28,10 +28,10 @@
 #include "fmeshpool.h"
 #include "sas_user.h"
 
-#include "hud2.h"
+#include "Hud2.h"
 #include "Door.h"
 #include "game.h"
-#include "Player.h"
+#include "player.h"
 #include "entity.h"
 #include "fdebris.h"
 #include "botpart.h"
@@ -40,27 +40,27 @@
 #include "gamecam.h"
 #include "SpyVsSpy.h"
 #include "botgrunt.h"
-#include "meshtypes.h"
+#include "MeshTypes.h"
 #include "botglitch.h"
 #include "CamManual.h"
 #include "CamBot.h"
 #include "explosion.h"
 #include "meshentity.h"
 #include "BotTalkData.h"
-#include "Collectable.h"
+#include "collectable.h"
 #include "SplineActor.h"
 #include "FXMeshBuild.h"
 #include "SpyVsSpyDDR.h"
 #include "TalkSystem2.h"
 #include "botscientist.h"
 #include "eparticlepool.h"
-#include "multiplayerMgr.h"
+#include "MultiplayerMgr.h"
 
-#include "AI/AIApi.h"
-#include "AI/AIBrain.h"
-#include "AI/AIMover.h"
-#include "AI/AIBrainman.h"
-#include "AI/AIBTATable.h"
+#include "Ai/AIApi.h"
+#include "Ai/AIBrain.h"
+#include "Ai/AIMover.h"
+#include "Ai/AIBrainMan.h"
+#include "Ai/AIBTATable.h"
 
 #define _SPY_VS_SPY_SOUNDS				( "Level_18" )
 #define _SPY_VS_SPY_DIALOG				( "Level_18D" )
@@ -255,7 +255,8 @@ void CEmitterFader::Fade(	CFAudioEmitter *pEmitter,
 		goto _ExitWithError;
 	}
 
-	FaderEntry_t *pFader = _GetFader();
+	FaderEntry_t *pFader;	// port: split from its initializer (a goto jumps past it)
+	pFader = _GetFader();
 
 	if( pFader == NULL ) {
 		goto _ExitWithError;
@@ -310,7 +311,8 @@ void CEmitterFader::FadeInAndOut(	CFAudioEmitter *pEmitter,
 		goto _ExitWithError;
 	}
 
-	FaderEntry_t *pFader = _GetFader();
+	FaderEntry_t *pFader;	// port: split from its initializer (a goto jumps past it)
+	pFader = _GetFader();
 
 	if( pFader == NULL ) {
 		goto _ExitWithError;
@@ -7141,11 +7143,13 @@ BOOL CSpyVsSpy::_LoadLevelCSV( void ) {
 	// Retail spy_cfg has no "info" table. Its "ddr" table holds records of this same 11-field
 	// vocabulary (four in the retail data). The retail game loads up to 30 of them and gives each
 	// DDR stage the record its level data names; this port uses the first record throughout.
-	cchar *pszTableName = "ddr";
+	cchar *pszTableName;	// port: split from its initializer (a goto jumps past it)
+	pszTableName = "ddr";
 #else
 	cchar *pszTableName = "info";
 #endif
-	FGameDataTableHandle_t hTable = fgamedata_GetFirstTableHandle( hHandle, pszTableName );
+	FGameDataTableHandle_t hTable;	// port: split from its initializer (a goto jumps past it)
+	hTable = fgamedata_GetFirstTableHandle( hHandle, pszTableName );
 
 	if( hTable == FGAMEDATA_INVALID_TABLE_HANDLE ) {
 		DEVPRINTF( "CSpyVsSpy::_LoadLevelCSV(): Could not find \"%s\" table in CSV.\n", pszTableName );

@@ -10,7 +10,7 @@
 //  * C++ new/delete: replaced here (all the forms the compiler may emit).
 //  * port_RunOnLowStack(): runs a function on a new thread whose stack is carved from the arena,
 //    then joins it - the game loop goes there so locals whose address is kept in a u32 stay valid.
-#include "low_arena.h"
+#include "portable/low_arena.h"
 #include "lowmem_posix.h"
 
 #include <stdlib.h>

@@ -184,18 +184,24 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
   (`port/portable/low_arena.cpp`, enabled by `MA_LOW_ARENA`), the allocator the PS5 build will use;
   `low_arena_test` stress-tests it (also clean under ASan/UBSan/TSan on Linux).
 - 2026-10-09: x64 also matches Win32 on all 15 multiplayer maps (`--level`; we13multi13 exits on both)
-  and in 2-player campaign co-op (`--mission --coop 2`) on four missions. `port/ps5/lowmem_posix.cpp`
+  and in 2-player campaign co-op (`--mission --coop 2`) on four missions. `port/posix/lowmem_posix.cpp`
   adds the rest of the PS5 low-memory runtime: `--wrap`ped malloc family, global `new`/`delete`, and
   `port_RunOnLowStack` (game thread on an arena stack); `tools/ps5/ma_lowmem_probe.cpp` checks it and
   passes on Linux x86-64 and on the PS5 (13.60).
 
+- 2026-10-09: **the engine and game build and run on Linux x86-64** (clang, LP64, `-fshort-wchar`),
+  headless, with the PS5 memory model (non-PIE image, low arena for every allocation and thread stack).
+  All 57 `-world-only` logs are identical to the Windows x64 build's and the first mission plays. See
+  `docs/posix-build.md`: Win32/DirectX headers and a Win32 subset over POSIX, a software DirectSound, a
+  headless D3D9 device, and portability fixes in shared code that are neutral for Windows.
+
 ## Next steps
 
-1. Phase 1.2: SDL2 platform layer behind the existing Win32 code (window, input, audio, threads,
-   files), selectable with a CMake option so the Windows build stays as it is.
-2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
-3. PS5 (strategy A): low arena, wrapped malloc, global new/delete and the low-stack thread helper are
-   written and pass on the console (`tools/ps5/ma_lowmem_probe.cpp`, `docs/ps5-lowmem-probe.md`). Keep everything below 2 GB (image at 0x10000000, arena at 0x40000000) so no
-   `u32`->`s32`->pointer sign extension can bite; the `/LARGEADDRESSAWARE:NO` Windows build tests the
-   same. Before the first console build: `-fshort-wchar` + 16-bit `wcs*`, and the `long` audit.
-4. Low-image loader for the game: grow `tools/ps5/ma_lowimg_stub.c` to load the game ELF from a file.
+1. POSIX platform backend on SDL2 (window, keyboard/mouse/pads as Win32 messages and XInput state,
+   the DirectSound mixer's output) for a playable Linux build.
+2. OpenGL device under the D3D9 interface (`port/posix/d3d9_null.cpp` is the template): translate the
+   `.nvv`/`.nvp` shader sources to GLSL, textures, buffers and fixed-function state.
+3. PS5 build of the same tree with ps5-payload-sdk (clang): image loaded low by the stub, the low arena
+   (proven on the console), ps5-opengl + SDL2, game data on the console's storage.
+4. Vita: the same POSIX layer with vitasdk (GCC: replace the clang-only `-fms-extensions` /
+   `-fdelayed-template-parsing` reliance), vitaGL.

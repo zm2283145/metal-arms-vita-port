@@ -20,10 +20,11 @@
 #define _BOTKRUNK_H_ 1
 
 #include "bot.h"
-#include "iteminst.h"
+#include "ItemInst.h"
 
 
 // Forward Declarations
+class CBotPartPool;	// port: named only by a friend declaration in bot.h (MSVC accepted that)
 struct FAnim_t;
 class CBotAIBrain;
 
@@ -290,7 +291,7 @@ public:
 				const CFMtx43A *pMtx=NULL,
 				cchar *pszAIBuilderName=NULL );
 
-	virtual void AppendTrackerSkipList(u32& FWorld_nTrackerSkipListCount=FWorld_nTrackerSkipListCount, CFWorldTracker ** FWorld_apTrackerSkipList=&FWorld_apTrackerSkipList[0]);
+	virtual void AppendTrackerSkipList(u32& FWorld_nTrackerSkipListCount=::FWorld_nTrackerSkipListCount, CFWorldTracker ** FWorld_apTrackerSkipList=&::FWorld_apTrackerSkipList[0]);
 	virtual const CFVec3A *GetApproxEyePoint( void ) const;
 
 	virtual void SpawnDeathEffects(void);  //this gets called just before bot removed from the world

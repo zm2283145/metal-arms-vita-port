@@ -22,7 +22,7 @@
 //---------SURFACE SHADERS--------------//
 #include "CompiledVShaderfdx8PassThru_1tc.h"
 #include "CompiledVShaderfdx8PassThru_2tc.h"
-#include "CompiledVShaderfdx8PassThru_2tc_Env.h"
+#include "CompiledVShaderfdx8PassThru_2tc_ENV.h"
 #include "CompiledVShaderfdx8PassThru_1tc_blend.h"
 #include "CompiledVShaderfdx8PassThru_2tc_blend.h"
 #include "CompiledVShaderfdx8oBase_Add_rbENV.h"

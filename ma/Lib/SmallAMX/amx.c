@@ -10,6 +10,13 @@
 #include <limits.h>
 #include <stdarg.h>
 #include <string.h>
+/* Port: the GNU C "labels as values" interpreter stores code addresses in the 32-bit code cells,
+ * which only works with 32-bit pointers; 64-bit GNU-compatible compilers (clang on Linux / PS5)
+ * use the portable switch interpreter, like MSVC. */
+#if defined __GNUC__ && !defined __LP64__ && !defined _WIN64
+  #define AMX_GNUC_THREADED
+#endif
+
 #if defined LINUX
   #include <sclinux.h>
 #endif
@@ -305,7 +312,7 @@ static int amx_BrowseRelocate(AMX *amx)
   OPCODE op;
   int debug;
   int last_sym_global = 0;
-  #if defined __GNUC__ || defined ASM32 || defined JIT
+  #if defined AMX_GNUC_THREADED || defined ASM32 || defined JIT
     ucell **opcode_list;
   #endif
   #if defined JIT
@@ -336,7 +343,7 @@ static int amx_BrowseRelocate(AMX *amx)
   if (debug)
     amx->flags=AMX_FLAG_DEBUG | AMX_FLAG_BROWSE;
 
-  #if defined __GNUC__ || defined ASM32 || defined JIT
+  #if defined AMX_GNUC_THREADED || defined ASM32 || defined JIT
     amx_Exec(NULL, (cell *)&opcode_list, 0, 0);
   #endif
 
@@ -346,7 +353,7 @@ static int amx_BrowseRelocate(AMX *amx)
     assert(op>0 && op<OP_NUM_OPCODES);
     if ((int)op>=256)
       return AMX_ERR_INVINSTR;
-    #if defined __GNUC__ || defined ASM32 || defined JIT
+    #if defined AMX_GNUC_THREADED || defined ASM32 || defined JIT
       /* relocate symbol */
       *(ucell **)(code+(int)cip) = opcode_list[op];
     #endif
@@ -1081,7 +1088,7 @@ AMX_NATIVE_INFO * AMXAPI amx_NativeInfo(char *name,AMX_NATIVE func)
 #define CHKHEAP()       if (hea<amx->hlw) return AMX_ERR_HEAPLOW
 #endif //PS2
 
-#if defined __GNUC__
+#if defined AMX_GNUC_THREADED
     /* GNU C version uses the "labels as values" extension to create
      * fast "indirect threaded" interpreter.
      */

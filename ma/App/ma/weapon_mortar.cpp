@@ -23,7 +23,7 @@
 #include "fworld.h"
 #include "fmesh.h"
 #include "fanim.h"
-#include "meshtypes.h"
+#include "MeshTypes.h"
 #include "fresload.h"
 #include "floop.h"
 #include "bot.h"
@@ -796,7 +796,8 @@ u32 CWeaponMortar::TriggerWork( f32 fUnitTriggerVal1, f32 fUnitTriggerVal2, cons
 
 	// Find the most recent trigger value peak...
 
-	f32 fMaxTriggerValue, fElapsedTime = 0.0f, fReleaseRate;
+	f32 fMaxTriggerValue, fElapsedTime, fReleaseRate;	// port: initializer moved below (a goto jumps past it)
+	fElapsedTime = 0.0f;
 	s32 nIndex, nIndexOfMaxValue;
 	u32 i;
 

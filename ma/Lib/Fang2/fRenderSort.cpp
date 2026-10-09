@@ -17,7 +17,7 @@
 // 10/14/02	Lafleur		Created.
 //////////////////////////////////////////////////////////////////////////////////////
 
-#include "Fang.h"
+#include "fang.h"
 #include "fRenderSort.h"
 #include "fsh.h"
 #include "fvis.h"
@@ -30,13 +30,13 @@
 #include "frenderer.h"
 #include "fshadow.h"
 #if FANG_PLATFORM_GC
-	#include "gc\fgc.h"
-	#include "gc\fgcsh.h"
+	#include "gc/fGC.h"
+	#include "gc/fGCsh.h"
 #endif
 #if FANG_PLATFORM_DX
-	#include "dx\fdx8tex.h"
-	#include "dx\fdx8xfm.h"
-	#include "dx\fdx8vb.h"
+	#include "dx/fdx8tex.h"
+	#include "dx/fdx8xfm.h"
+	#include "dx/fdx8vb.h"
 #endif
 //ARG - >>>>>
 #if FANG_PLATFORM_PS2

@@ -22,7 +22,7 @@
 #include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #include "fang.h"
-#include "fkdop.h"
+#include "FkDOP.h"
 #include "fcoll.h"
 
 

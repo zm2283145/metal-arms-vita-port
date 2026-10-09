@@ -98,7 +98,7 @@ thread can be given a low stack (`pthread_attr_setstack`). The loader stayed up 
 
 ## Test 3: the low-memory runtime (2026-10-09)
 
-`tools/ps5/ma_lowmem_probe.cpp` built with `port/portable/low_arena.cpp` and `port/ps5/lowmem_posix.cpp`
+`tools/ps5/ma_lowmem_probe.cpp` built with `port/portable/low_arena.cpp` and `port/posix/lowmem_posix.cpp`
 (`--wrap` malloc family, global new/delete, `port_RunOnLowStack`), loaded at 0x10000000 by
 `ma_lowimg_stub`. **Passed:** every allocation the program makes (malloc, aligned_alloc, new, std::string /
 vector / map / shared_ptr, 4 threads x 200,000 malloc/free) lands in the arena at 0x40000000; blocks

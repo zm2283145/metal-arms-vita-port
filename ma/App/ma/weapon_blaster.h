@@ -27,7 +27,7 @@
 #include "fforce.h"
 #include "smoketrail.h"
 #include "tracer.h"
-#include "muzzleflash.h"
+#include "MuzzleFlash.h"
 #include "fdecal.h"
 
 
@@ -237,7 +237,7 @@ public:
 
 
 	// Collision:
-	virtual void AppendTrackerSkipList(u32& FWorld_nTrackerSkipListCount=FWorld_nTrackerSkipListCount, CFWorldTracker ** FWorld_apTrackerSkipList=&FWorld_apTrackerSkipList[0]);
+	virtual void AppendTrackerSkipList(u32& FWorld_nTrackerSkipListCount=::FWorld_nTrackerSkipListCount, CFWorldTracker ** FWorld_apTrackerSkipList=&::FWorld_apTrackerSkipList[0]);
 
 
 	// Firing:

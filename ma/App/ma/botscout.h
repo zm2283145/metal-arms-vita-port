@@ -29,7 +29,7 @@
 #include "FXStreamer.h"
 #include "tracer.h"
 #include "explosion.h"
-#include "eparticle.h"
+#include "EParticle.h"
 
 // Forward Declarations
 struct FAnim_t;
@@ -293,7 +293,7 @@ public:
 	virtual const CFVec3A *GetTagPoint( u32 nTagPointIndex ) const;
 	virtual const CFVec3A *GetApproxEyePoint( void ) const;
 
-	virtual void AppendTrackerSkipList(u32& FWorld_nTrackerSkipListCount=FWorld_nTrackerSkipListCount, CFWorldTracker ** FWorld_apTrackerSkipList=&FWorld_apTrackerSkipList[0]);			
+	virtual void AppendTrackerSkipList(u32& FWorld_nTrackerSkipListCount=::FWorld_nTrackerSkipListCount, CFWorldTracker ** FWorld_apTrackerSkipList=&::FWorld_apTrackerSkipList[0]);			
 
 	virtual void Die( BOOL bSpawnDeathEffects=TRUE, BOOL bSpawnGoodies=TRUE );
 

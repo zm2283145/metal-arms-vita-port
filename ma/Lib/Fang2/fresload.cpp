@@ -1317,7 +1317,8 @@ static void *_LoadWorldResourceFromFile( cchar *pszPathName, cchar *pszResName, 
 		_CallLogCallback( NULL, psResType, pszResName, pszPathName, FRESLOAD_LOGINFO_READ_ERROR );
 		goto _LoadWorldExitWithError;
 	}
-	s32 nWorldFileBytes = ffile_GetFileSize( hFile );
+	s32 nWorldFileBytes;	// port: split from its initializer (a goto jumps past it)
+	nWorldFileBytes = ffile_GetFileSize( hFile );
 	if( nWorldFileBytes < 0 || !gcdata_ConvertWorldHeader( &WorldFileHeader, sizeof(WorldFileHeader), (u32)nWorldFileBytes ) )
 	{
 		_CallLogCallback( NULL, psResType, pszResName, pszPathName, FRESLOAD_LOGINFO_DATA_ERROR );

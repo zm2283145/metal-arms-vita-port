@@ -1,6 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
 project(metal_arms_port C CXX)
 
+# Console-port branch: non-Windows hosts (the Linux test build; later PS5 and Vita) use their own
+# build description. The Windows build below is unchanged.
+if(NOT WIN32)
+    include(cmake/posix.cmake)
+    return()
+endif()
+
 # MA_X64_SCAN (console-port branch): configure an x64 tree only to compile the engine/game
 # libraries with pointer-truncation warnings enabled, as an inventory for the 64-bit (PS5)
 # work. It implies MA_NO_ASM and does not link a runnable game:

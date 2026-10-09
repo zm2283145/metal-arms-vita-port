@@ -375,7 +375,7 @@ BOOL gcaudio_ReadStreamHeader( const void *pHeader, u32 nHeaderBytes, u32 nFileB
 }
 
 
-BOOL gcaudio_DecodeStream( const void *pFile, u32 nFileBytes, const GCAudioStreamInfo_t *pInfo, s16 *pnOut, volatile long *pnCancel ) {
+BOOL gcaudio_DecodeStream( const void *pFile, u32 nFileBytes, const GCAudioStreamInfo_t *pInfo, s16 *pnOut, volatile s32 *pnCancel ) {
 	const u8 *pBytes = (const u8 *)pFile;
 	if( !pBytes || !pInfo || !pnOut || !_InRange( _WVS_HEADER_BYTES, pInfo->nChannels * pInfo->nBytesPerChannel, nFileBytes ) ) {
 		return FALSE;

@@ -932,7 +932,7 @@ const FStorage_DeviceInfo_t *fstorage_GetDeviceInfo( u32 uIndex )
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-FStorage_Error_e fstorage_CreateProfile( FStorage_DeviceID_e oeID, const u16 *pwszName, u32 uSize )
+FStorage_Error_e fstorage_CreateProfile( FStorage_DeviceID_e oeID, cwchar *pwszName, u32 uSize )
 {
 	FASSERT_MSG( _bModuleInstalled,                            "[ FSTORAGE ] Error: System not installed !!!" );
 	FASSERT_MSG( FSTORAGE_DEVICE_ID_XB_PC_HD == oeID,          "[ FSTORAGE ] Error: Invalid device ID !!!" );
@@ -991,7 +991,7 @@ FStorage_Error_e fstorage_CreateProfile( FStorage_DeviceID_e oeID, const u16 *pw
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-FStorage_Error_e fstorage_DeleteProfile( FStorage_DeviceID_e oeID, const u16 *pwszName )
+FStorage_Error_e fstorage_DeleteProfile( FStorage_DeviceID_e oeID, cwchar *pwszName )
 {
 	FASSERT_MSG( _bModuleInstalled,                            "[ FSTORAGE ] Error: System not installed !!!" );
 	FASSERT_MSG( FSTORAGE_DEVICE_ID_XB_PC_HD == oeID,          "[ FSTORAGE ] Error: Invalid device ID !!!" );
@@ -1029,7 +1029,7 @@ FStorage_Error_e fstorage_DeleteProfile( FStorage_DeviceID_e oeID, const u16 *pw
 
 // Succeeds when the profile exists; CPlayerProfile::IsOnCard() depends on that, as on the Xbox.
 // The PC keeps no save signature: the game's own header and CRC are checked when a profile loads.
-FStorage_Error_e fstorage_ValidateProfile( FStorage_DeviceID_e oeID, const u16 *pwszName, BOOL bUpdateSignature, BOOL *pbIsValid /* = NULL */ )
+FStorage_Error_e fstorage_ValidateProfile( FStorage_DeviceID_e oeID, cwchar *pwszName, BOOL bUpdateSignature, BOOL *pbIsValid /* = NULL */ )
 {
 	FASSERT_MSG( _bModuleInstalled,                            "[ FSTORAGE ] Error: System not installed !!!" );
 	FASSERT_MSG( FSTORAGE_DEVICE_ID_XB_PC_HD == oeID,          "[ FSTORAGE ] Error: Invalid device ID !!!" );
@@ -1118,7 +1118,7 @@ FStorage_Error_e fstorage_GetProfileInfos( FStorage_DeviceID_e oeID,
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-FStorage_Error_e fstorage_SetProfileIcon( FStorage_DeviceID_e oeID, const u16 *pwszName, void *puIcon, u32 uIconSize )
+FStorage_Error_e fstorage_SetProfileIcon( FStorage_DeviceID_e oeID, cwchar *pwszName, void *puIcon, u32 uIconSize )
 {
 	FASSERT_MSG( _bModuleInstalled,                            "[ FSTORAGE ] Error: System not installed !!!" );
 	FASSERT_MSG( FSTORAGE_DEVICE_ID_XB_PC_HD == oeID,          "[ FSTORAGE ] Error: Invalid device ID !!!" );
@@ -1133,7 +1133,7 @@ FStorage_Error_e fstorage_SetProfileIcon( FStorage_DeviceID_e oeID, const u16 *p
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-FStorage_Error_e fstorage_ReadProfile( FStorage_DeviceID_e oeID, const u16 *pwszName, u32 uPosition, void *puBuff, u32 uBuffSize )
+FStorage_Error_e fstorage_ReadProfile( FStorage_DeviceID_e oeID, cwchar *pwszName, u32 uPosition, void *puBuff, u32 uBuffSize )
 {
 	return _fstorage_ReadWriteProfile( TRUE, oeID, pwszName, uPosition, puBuff, uBuffSize );
 
@@ -1141,7 +1141,7 @@ FStorage_Error_e fstorage_ReadProfile( FStorage_DeviceID_e oeID, const u16 *pwsz
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-FStorage_Error_e fstorage_WriteProfile( FStorage_DeviceID_e oeID, const u16 *pwszName, u32 uPosition, void *puBuff, u32 uBuffSize )
+FStorage_Error_e fstorage_WriteProfile( FStorage_DeviceID_e oeID, cwchar *pwszName, u32 uPosition, void *puBuff, u32 uBuffSize )
 {
 	return _fstorage_ReadWriteProfile( FALSE, oeID, pwszName, uPosition, puBuff, uBuffSize );
 
@@ -1150,7 +1150,7 @@ FStorage_Error_e fstorage_WriteProfile( FStorage_DeviceID_e oeID, const u16 *pws
 #if FANG_WINGC
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-BOOL fstorage_PcCoopRead( const u16 *pwszName, void *puBuff, u32 uBuffSize, u32 *puBytesRead )
+BOOL fstorage_PcCoopRead( cwchar *pwszName, void *puBuff, u32 uBuffSize, u32 *puBytesRead )
 {
 	if( puBytesRead )
 	{
@@ -1199,7 +1199,7 @@ BOOL fstorage_PcCoopRead( const u16 *pwszName, void *puBuff, u32 uBuffSize, u32 
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-BOOL fstorage_PcCoopWrite( const u16 *pwszName, const void *puBuff, u32 uBuffSize )
+BOOL fstorage_PcCoopWrite( cwchar *pwszName, const void *puBuff, u32 uBuffSize )
 {
 	WCHAR awszPath[ MAX_PATH ];
 	WCHAR awszTemp[ MAX_PATH ];

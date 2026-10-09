@@ -30,4 +30,4 @@ BOOL gcaudio_ReadStreamHeader( const void *pHeader, u32 nHeaderBytes, u32 nFileB
 
 // Decodes a whole .wvs file into interleaved 16-bit PCM (nChannels * nSamplesPerChannel
 // samples). Safe to call on a worker thread; stops early and returns FALSE once *pnCancel is set.
-BOOL gcaudio_DecodeStream( const void *pFile, u32 nFileBytes, const GCAudioStreamInfo_t *pInfo, s16 *pnOut, volatile long *pnCancel );
+BOOL gcaudio_DecodeStream( const void *pFile, u32 nFileBytes, const GCAudioStreamInfo_t *pInfo, s16 *pnOut, volatile s32 *pnCancel );

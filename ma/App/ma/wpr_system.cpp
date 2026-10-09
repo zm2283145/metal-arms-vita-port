@@ -53,7 +53,7 @@
 #include "gcoll.h"
 #include "flightgroup.h"
 #include "ffile.h"
-#include "fdatastreaming.h"
+#include "fDataStreaming.h"
 #include "msgbox.h"
 #if defined(MA_PC_INPUT)
 #include "fvid.h"
@@ -514,8 +514,8 @@ typedef struct {
 
 typedef struct {
 	u32 nNumLevels;
-	u16 **papwzLocations;	// nNumLevels of these
-	u16 **papwzNames;		// nNumLevels of these
+	wchar **papwzLocations;	// nNumLevels of these
+	wchar **papwzNames;		// nNumLevels of these
 	CFTexInst *paTexInsts;	// nNumLevels of these
 	u32 *panSecretChips;	// nNumLevels of these
 	f32 *pafTimeToBeat;		// nNumLevels of these
@@ -4451,7 +4451,7 @@ static BOOL _InitLevelSelectInfo( _LevelSelectInfo_t *pSelectInfo, FGameDataTabl
 		return FALSE;
 	}
 	// allocate enough room to store ptrs to the level names
-	pSelectInfo->papwzNames = (u16 **)fres_Alloc( sizeof( u16 * ) * pSelectInfo->nNumLevels );
+	pSelectInfo->papwzNames = (wchar **)fres_Alloc( sizeof( wchar * ) * pSelectInfo->nNumLevels );
 	if( !pSelectInfo->papwzNames ) {
 		DEVPRINTF( "Wrappers : Could not allocate %d wchar ptrs for the pick level names, out of memory.\n", pSelectInfo->nNumLevels );
 		return FALSE;
@@ -4463,7 +4463,7 @@ static BOOL _InitLevelSelectInfo( _LevelSelectInfo_t *pSelectInfo, FGameDataTabl
 		return FALSE;
 	}
 	// allocate enough room to store ptrs to the location names
-	pSelectInfo->papwzLocations = (u16 **)fres_Alloc( sizeof( u16 * ) * pSelectInfo->nNumLevels );
+	pSelectInfo->papwzLocations = (wchar **)fres_Alloc( sizeof( wchar * ) * pSelectInfo->nNumLevels );
 	if( !pSelectInfo->papwzLocations ) {
 		DEVPRINTF( "Wrappers : Could not allocate %d wchar ptrs for the pick level location names, out of memory.\n", pSelectInfo->nNumLevels );
 		return FALSE;
@@ -4486,11 +4486,11 @@ static BOOL _InitLevelSelectInfo( _LevelSelectInfo_t *pSelectInfo, FGameDataTabl
 	for( i=0; i < pSelectInfo->nNumLevels; i++ ) {
 		// save the location name
 		pwszText = (cwchar *)fgamedata_GetPtrToFieldData( hTable, nIndex, nDataType );
-		pSelectInfo->papwzLocations[i] = (u16 *)_pStringTable->AddString( pwszText );
+		pSelectInfo->papwzLocations[i] = (wchar *)_pStringTable->AddString( pwszText );
 
 		// save the level name
 		pwszText = (cwchar *)fgamedata_GetPtrToFieldData( hTable, nIndex + 1, nDataType );
-		pSelectInfo->papwzNames[i] = (u16 *)_pStringTable->AddString( pwszText );
+		pSelectInfo->papwzNames[i] = (wchar *)_pStringTable->AddString( pwszText );
 
 		// load the screen shot texture file
 		pszText = (cchar *)fgamedata_GetPtrToFieldData( hTable, nIndex + 2, nDataType );

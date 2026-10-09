@@ -31,30 +31,30 @@
 #include "fresload.h"
 #include "fworld.h"
 #include "fmovie2.h"
-#include "ai/aimain.h"
-#include "ai/AIBTATable.h"
+#include "Ai/aimain.h"
+#include "Ai/AIBTATable.h"
 #include "FScriptSystem.h"
 #include "faudio.h"
 #include "MAScriptTypes.h"
 #include "SpaceDock.h"
 #include "fparticle.h"
 #include "eproj_cleaner.h"
-#include "bottalkinst.h"
+#include "BotTalkInst.h"
 #include "gcoll.h"
 #include "loadingscreen.h"
 #include "cutscene.h"
-#include "alarmsys.h"
-#include "spawnsys.h"
+#include "AlarmSys.h"
+#include "SpawnSys.h"
 #include "gameloop.h"
-#include "FCheckpoint.h"
+#include "FCheckPoint.h"
 #include "collectable.h"
-#include "fdatastreaming.h"
+#include "fDataStreaming.h"
 #include "letterbox.h"
 #include "gstring.h"
 
 // mini-games
 #include "ColiseumMiniGame.h"
-#include "ZombieBossGame.h"
+#include "zombiebossGame.h"
 #include "SpyVsSpy.h"
 #include "GeneralCorrosiveGame.h"
 #include "MG_FinalBattle.h"
@@ -2127,7 +2127,8 @@ static void _LoadMissionText( void ) {
 	}
 
 	// Find the mission text table...
-	FGameDataFileHandle_t hTable = fgamedata_GetFirstTableHandle( Level_hLevelDataFile, "MissionText" );
+	FGameDataFileHandle_t hTable;	// port: split from its initializer (a goto jumps past it)
+	hTable = fgamedata_GetFirstTableHandle( Level_hLevelDataFile, "MissionText" );
 	if( hTable == FGAMEDATA_INVALID_TABLE_HANDLE ) {
 		goto _ExitWithNoMissionText;
 	}

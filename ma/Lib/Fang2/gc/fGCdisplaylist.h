@@ -22,11 +22,11 @@
 #include "fptr32.h"	// console-port branch: 4-byte pointer members in on-disk structures
 
 #if FANG_PLATFORM_GC
-#include "fgc.h"
+#include "fGC.h"
 #endif
 #include "fang.h"
-#include "fgcvb.h"
-#include "fgcsh.h"
+#include "fGCvb.h"
+#include "fGCsh.h"
 //#include "fdatastreaming.h"
 
 //#include "dolphin\GD.h"

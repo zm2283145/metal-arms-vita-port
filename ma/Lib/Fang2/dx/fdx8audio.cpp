@@ -4333,7 +4333,7 @@ struct _Stream_t
 struct _StreamJob_t
 {
 	volatile LONG nRefs;			// The stream's and the worker's.
-	volatile LONG nCancel;
+	volatile s32 nCancel;			// port: s32, not LONG (gcaudio_DecodeStream takes s32; long is 64-bit on LP64)
 	volatile LONG nResult;			// 0 while loading, 1 done, -1 failed. The worker touches nothing but nRefs after setting it.
 	char szPath[ MAX_PATH ];
 	char szName[ FAUDIO_MAX_ASSET_NAME_LENGTH + 1 ];
@@ -4685,7 +4685,7 @@ void CFAudioStream::Destroy( void )
 	if( FAUDIO_STREAM_STATE_CREATING == poStream->oeState )
 	{
 		// leave the load to its worker, which stops early and cleans up
-		InterlockedExchange( &poStream->pJob->nCancel, 1 );
+		InterlockedExchange( (volatile LONG *)&poStream->pJob->nCancel, 1 );
 		_ReleaseStreamJob( poStream->pJob );
 		poStream->pJob    = NULL;
 		poStream->oeState = FAUDIO_STREAM_STATE_STOPPED;

@@ -29,9 +29,9 @@
 #include "entity.h"
 #include "bot.h"
 #include "Item.h"
-#include "botfx.h"
+#include "BotFx.h"
 #include "weapon.h"
-#include "Player.h"
+#include "player.h"
 #include "botglitch.h"
 #include "MeshTypes.h"
 #include "ItemRepository.h"
@@ -2272,7 +2272,8 @@ void CCollectable::_LoadFromGameData( FGameDataTableHandle_t hTable ) {
 		goto _ExitWithError;
 	}
 
-	CItem *pItem = CItemRepository::RetrieveEntry( pType->m_pszName, &pType->m_uItemRepositoryIndex );
+	CItem *pItem;	// port: split from its initializer (a goto jumps past it)
+	pItem = CItemRepository::RetrieveEntry( pType->m_pszName, &pType->m_uItemRepositoryIndex );
 
 	if( !pItem ) {
 		pType->m_uItemRepositoryIndex = ITEM_UNKNOWN;

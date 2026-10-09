@@ -20,6 +20,8 @@
 #ifndef _FANGTYPES_H_
 #define _FANGTYPES_H_ 1
 
+#include <stddef.h>	// size_t (used by fangalign.h operator new)
+
 #if FANG_PLATFORM_GC
 #include <stdio.h>
 #include <extras.h> //for _wcsicmp
@@ -59,7 +61,11 @@
 		typedef __int16 s16;
 		typedef __int32 s32;
 		typedef float f32;
+	#if defined(MA_POSIX)
+		typedef wchar_t wchar;		// built with -fshort-wchar: 2 bytes, and L"..." literals convert
+	#else
 		typedef u16 wchar;
+	#endif
 	#endif	//ARG
 	#else
 		#include "dolphin/types.h"
@@ -228,6 +234,13 @@
 	#define FANG_VA_END		va_end
 	#define FANG_VA_ARG		va_arg
 //ARG - <<<<<
+#elif defined(MA_POSIX)
+	// Port: real va_list (the hand-rolled one below only works with stack-passed arguments, i.e.
+	// 32-bit x86). _vsnwprintf and friends come from port/posix/include/posix_prefix.h.
+	typedef va_list FANG_VA_LIST;
+	#define FANG_VA_START	va_start
+	#define FANG_VA_END		va_end
+	#define FANG_VA_ARG		va_arg
 #else
 	typedef char *FANG_VA_LIST;
 	#define FANG_INTSIZEOF(n) ( (sizeof(n) + sizeof(s32) - 1) & ~(sizeof(s32) - 1) )

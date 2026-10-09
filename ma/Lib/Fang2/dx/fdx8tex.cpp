@@ -29,7 +29,7 @@
 #include "floop.h"
 #include "fvis.h"
 #include "fclib.h"
-#include "fdatastreaming.h"
+#include "fDataStreaming.h"
 
 #include <xgraphics.h>
 
@@ -2019,7 +2019,8 @@ FTexDef_t *ftex_CreateTexture( const FTexInfo_t *pTexInfo, const void *pSrcImage
 #endif
 
 #if FHEAP_TRACK_MEM_ALLOCATIONS
-	u32 i, nAlloc = 0;
+	u32 i, nAlloc;	// port: initializer moved below (a goto jumps past it)
+	nAlloc = 0;
 	for ( i = 0; i < pTexData->nD3DLodCount; i++ )
 	{
 		D3DSURFACE_DESC Desc;
@@ -5311,7 +5312,7 @@ BOOL ftex_HandleRenderTargets( void )
 //
 //
 //
-FINLINE void ftex_FlushRenderTarget(CFTexInst *pTexInst)
+void ftex_FlushRenderTarget(CFTexInst *pTexInst)		// port: not FINLINE (declared extern in ftex.h)
 {
 	pTexInst->SetFlag( CFTexInst::FLAG_FLUSH_RENDERTARGET );
 }

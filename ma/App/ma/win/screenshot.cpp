@@ -22,7 +22,7 @@
 	#include "pc_input.h"
 #endif
 #include "fvid.h"
-#include "screengrab.h"
+#include "ScreenGrab.h"
 #if FANG_PLATFORM_WIN
 	#include "dx/fdx8vid.h"
 #endif

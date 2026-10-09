@@ -1,9 +1,9 @@
-// ma_lowmem_probe: checks port/portable/low_arena.cpp + port/ps5/lowmem_posix.cpp on the target.
+// ma_lowmem_probe: checks port/portable/low_arena.cpp + port/posix/lowmem_posix.cpp on the target.
 // Every heap pointer the program gets (malloc, new, std containers, threads) must be below 4 GB,
 // libc-internal blocks must still free cleanly, and a function run with port_RunOnLowStack must see
 // its locals below 4 GB.  Built as an ordinary SDK payload and loaded low by ma_lowimg_stub.
-#include "low_arena.h"
-#include "lowmem_posix.h"
+#include "portable/low_arena.h"
+#include "posix/lowmem_posix.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

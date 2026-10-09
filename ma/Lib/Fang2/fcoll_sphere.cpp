@@ -22,7 +22,7 @@
 #include "fmesh.h"
 #include "fmesh_coll.h"
 #include "fworld.h"
-#include "fkdop.h"
+#include "FkDOP.h"
 #if FMESH_COLL_ENABLE_COLLISION_DRAWS
 	#include "frenderer.h"
 	#include "fdraw.h"
@@ -33,7 +33,7 @@
 	#include "fgcvb.h"
 	#include "fgcmesh.h"
 #elif FANG_PLATFORM_DX
-	#include "dx\fdx8mesh.h"
+	#include "dx/fdx8mesh.h"
 //ARG - >>>>>
 #elif FANG_PLATFORM_PS2
 	#include "ps2\fps2mesh.h"

@@ -24,6 +24,7 @@
 #include "fang.h"
 #include "bot.h"
 
+class CBotPartPool;	// port: named only by a friend declaration in bot.h (MSVC accepted that)
 class CBotGlitch;
 class CDamageProfile;
 class CFDebrisGroup;

@@ -81,6 +81,10 @@ extern BOOL _FRes_bHasDestructor;
 //--------------------------------------------------------------------------------------------------------------------------
 // Windows Implementation:
 //--------------------------------------------------------------------------------------------------------------------------
+// Port: the (pszFileName, nLineNum, ...) operator new forms are noexcept. The destructor probe below
+// ("new( NULL, 0, 0, 0, 0 ) szClassName[2]") returns NULL on purpose; C++ only skips the constructors
+// after a NULL from an allocation function declared non-throwing (MSVC skipped them regardless).
+
 #if FANG_PLATFORM_WIN & 0
 
 	// Fang uses stack-based memory allocation for the "new" and "delete" operators.
@@ -106,7 +110,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -126,7 +130,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, sizeof(size_t), #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -193,7 +197,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -213,7 +217,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -383,7 +387,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -403,7 +407,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -470,7 +474,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];															\
 					if( !_FRes_bHasDestructor ) {															\
@@ -490,7 +494,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -724,7 +728,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -744,7 +748,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -811,7 +815,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];															\
 					if( !_FRes_bHasDestructor ) {															\
@@ -831,7 +835,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( u32 nBytesToAlloc, cchar *pszFileName, s32 nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) noexcept { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\

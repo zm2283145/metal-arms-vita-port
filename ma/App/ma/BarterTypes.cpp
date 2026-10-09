@@ -25,17 +25,17 @@
 #include "fclib.h"
 #include "floop.h"
 #include "gstring.h"
-#include "item.h"
-#include "iteminst.h"
+#include "Item.h"
+#include "ItemInst.h"
 #include "fsndfx.h"
 #include "TalkSystem2.h"
-#include "shady.h"
+#include "Shady.h"
 #include "BarterSystem.h"
 #include "weapon.h"
 #include "botglitch.h"
 #include "collectable.h"
-#include "miscdraw.h"
-#include "meshtypes.h"
+#include "MiscDraw.h"
+#include "MeshTypes.h"
 #include "game.h"
 
 static const f32 SELECTED_ITEM_YAW_FREQ = 2.0f;
@@ -334,7 +334,8 @@ BOOL CBarterItem::InitFromFile( cchar *pszCSVFile ) {
 	}
 
 	//	for (s32 nSlot = 0; nSlot < BARTER_TYPES_NUM_SLOTS; nSlot++)
-	u32 i = 0;
+	u32 i;	// port: split from its initializer (a goto jumps past it)
+	i = 0;
 	for(s32 nSlot=_nSlotIterateOrder[i]; nSlot != -1 ; i++, nSlot = _nSlotIterateOrder[i] ) 
 	{
 		// find the table we are interested in
@@ -1275,7 +1276,8 @@ BOOL CBarterLevel::InitLevel( cchar *pszCSVFile ) {
 	m_oTextArea.bVisible = FALSE;
 	m_hTextDisplay = ftext_Create(&m_oTextArea);
 
-	FMesh_t		*pMesh = (FMesh_t *)fresload_Load( FMESH_RESTYPE, "gp_ieuk2");
+	FMesh_t		*pMesh;	// port: split from its initializer (a goto jumps past it)
+	pMesh = (FMesh_t *)fresload_Load( FMESH_RESTYPE, "gp_ieuk2");
 	if (!pMesh)
 	{
 		DEVPRINTF( "CBarterLevel::InitLevel() : Could not find mesh '%s'\n", "gp_ieuk2");

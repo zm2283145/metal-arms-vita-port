@@ -25,7 +25,7 @@
 #include "fdx8.h"
 #include "bink.h"
 #include "fclib.h"
-#include "fdatastreaming.h"
+#include "fDataStreaming.h"
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 // LOCAL DEFINES
@@ -182,7 +182,8 @@ FMovie2_Error_e fmovie2_Install( void ) {
 #endif
 
 	//next, scan the directory system for movies
-	BOOL bScanSubDirs = TRUE;
+	BOOL bScanSubDirs;	// port: split from its initializer (a goto jumps past it)
+	bScanSubDirs = TRUE;
 	if( ! _BuildMovieFilenameTable ( Fang_ConfigDefs.pszMovie_BasePathName, bScanSubDirs ) ) {
 		//not a catastrophic issue, just bail out.
 		goto _ExitWithError;

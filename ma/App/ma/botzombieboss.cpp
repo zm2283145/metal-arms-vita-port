@@ -18,12 +18,12 @@
 //////////////////////////////////////////////////////////////////////////////////////
 
 #include "fang.h"
-#include "BotZombieBoss.h"
+#include "botzombieboss.h"
 #include "fanim.h"
 #include "fresload.h"
 #include "floop.h"
 #include "gamepad.h"
-#include "meshtypes.h"
+#include "MeshTypes.h"
 #include "reticle.h"
 #include "player.h"
 #include "level.h"
@@ -31,16 +31,16 @@
 #include "fsound.h"
 #include "meshentity.h"
 #include "botpart.h"
-#include "Ai\AIEnviro.h"
-#include "AI/AIGameUtils.h"
+#include "Ai/AIEnviro.h"
+#include "Ai/AIGameUtils.h"
 #include "fworld_coll.h"
-#include "miscDraw.h"
-#include "botGlitch.h"
+#include "MiscDraw.h"
+#include "botglitch.h"
 #include "fxshockwave.h"
 #include "potmark.h"
 #include "FScriptSystem.h"
-#include "Fdebris.h"
-#include "EBotfire.h"
+#include "fdebris.h"
+#include "ebotfire.h"
 
 #define _BOTINFO_FILENAME		"b_zombiebos"
 #define _BOTPART_FILENAME		"bpzombiebos"
@@ -3028,19 +3028,23 @@ BOOL CBotZombieBoss::_ReadFightLevel(cchar* pszFileName)
 		DEVPRINTF( "CBotZombieBoss::_ReadFightLevel(): Could not open '%s'.\n", pszFileName );
 		goto _ExitWithError;
 	}
-	cchar* pszTableName = "Fight";
-	FGameDataTableHandle_t hFightTable = fgamedata_GetFirstTableHandle( hGameDataFile, pszTableName);
+	cchar* pszTableName;	// port: split from its initializer (a goto jumps past it)
+	pszTableName = "Fight";
+	FGameDataTableHandle_t hFightTable;	// port: split from its initializer (a goto jumps past it)
+	hFightTable = fgamedata_GetFirstTableHandle( hGameDataFile, pszTableName);
 	if( hFightTable == FGAMEDATA_INVALID_TABLE_HANDLE ) 
 	{
 		DEVPRINTF( "CBotZombieBoss::_ReadFightLevel(): Failed to find %s handle\n", pszTableName );
 		goto _ExitWithError;
 	}
 	
-	s32 nStructElementCount = sizeof( m_ZombieBossInfoVocab_Fight ) / sizeof( FGameData_TableEntry_t );
+	s32 nStructElementCount;	// port: split from its initializer (a goto jumps past it)
+	nStructElementCount = sizeof( m_ZombieBossInfoVocab_Fight ) / sizeof( FGameData_TableEntry_t );
 	FASSERT( nStructElementCount > 0 );
 	--nStructElementCount;
 
-	s32 nTableFieldCount = fgamedata_GetNumFields( hFightTable );
+	s32 nTableFieldCount;	// port: split from its initializer (a goto jumps past it)
+	nTableFieldCount = fgamedata_GetNumFields( hFightTable );
 	if( nTableFieldCount % nStructElementCount ) 
 	{
 			DEVPRINTF( "CBotZombieBoss::_ReadFightLevel():  Invalid number of fields table '%s' of file '%s.csv'.\n", pszTableName, pszFileName );
@@ -3049,7 +3053,8 @@ BOOL CBotZombieBoss::_ReadFightLevel(cchar* pszFileName)
 
 	m_uNumFightLevels = nTableFieldCount / nStructElementCount;
 
-	u32 nBytesToAlloc = m_uNumFightLevels * sizeof(ZombieBossFightLevel_t);
+	u32 nBytesToAlloc;	// port: split from its initializer (a goto jumps past it)
+	nBytesToAlloc = m_uNumFightLevels * sizeof(ZombieBossFightLevel_t);
 	m_paFightLevels = (CBotZombieBoss::ZombieBossFightLevel_t*)fres_Alloc(nBytesToAlloc);
 	if( m_paFightLevels == NULL ) 
 	{
