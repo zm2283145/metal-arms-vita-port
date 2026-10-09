@@ -95,3 +95,46 @@ strlen via libc  17
 So code, globals, string literals and function-pointer tables can all live below 4 GB. Only
 the stack and libc `malloc` stay high; the engine's heap comes from its own arena, and a game
 thread can be given a low stack (`pthread_attr_setstack`). The loader stayed up afterwards.
+
+## Test 3: the low-memory runtime (2026-10-09)
+
+`tools/ps5/ma_lowmem_probe.cpp` built with `port/portable/low_arena.cpp` and `port/ps5/lowmem_posix.cpp`
+(`--wrap` malloc family, global new/delete, `port_RunOnLowStack`), loaded at 0x10000000 by
+`ma_lowimg_stub`. **Passed:** every allocation the program makes (malloc, aligned_alloc, new, std::string /
+vector / map / shared_ptr, 4 threads x 200,000 malloc/free) lands in the arena at 0x40000000; blocks
+libc allocates internally (strdup) stay in its own heap and are still freed and realloc'd correctly; a
+function run with `port_RunOnLowStack` has its stack in the arena, recurses 2,000 frames deep, and can
+call printf and malloc.
+
+```n=== ma_lowimg_stub: inner.elf 662080 bytes, type 3 ===
+image mapped at 0x10000000 size 0x78000
+applied 1940 RELATIVE relocations
+segment 0 at 0x10000000 len 0x44000 flags 7 -> ok
+segment 1 at 0x10044000 len 0x30000 flags 6 -> ok
+segment 2 at 0x10074000 len 0x4000 flags 6 -> ok
+calling inner entry 0x10037044
+=== ma_lowmem_probe ===
+  main stack local                   0x0007eeffbc20 (expected high)
+  malloc(100)                        0x000040000010 LOW
+  malloc(64 MB)                      0x000040000090 LOW
+  calloc                             0x0000440000a0 LOW
+  aligned_alloc(4096)                0x000044001000 LOW
+  new int[1000]                      0x000044003010 LOW
+  std::string(500)                   0x000044000120 LOW
+  std::vector<double>(100000)        0x000044003fc0 LOW
+  std::map node                      0x000044000350 LOW
+  make_shared                        0x0000440c8128 LOW
+  strdup (libc's own malloc)         0x000880009cc0 libc heap
+  realloc(strdup block)              0x0000440c8230 LOW
+  realloc kept contents: yes
+  free(strdup block) via wrapper: OK
+  4 threads x 200000 malloc/free: all low
+  low-stack thread: local            0x000040103f74 LOW
+  low-stack recursion 2000 deep: OK
+  low-stack thread: malloc           0x000040000010 LOW
+  printf from low stack 5
+  port_RunOnLowStack rc=0 result=42
+  arena 0x40000000 + 768 MB, check=0, live blocks 104, peak 64 MB
+=== PASS (0 failures) ===
+
+```n

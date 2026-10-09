@@ -187,7 +187,7 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
   and in 2-player campaign co-op (`--mission --coop 2`) on four missions. `port/ps5/lowmem_posix.cpp`
   adds the rest of the PS5 low-memory runtime: `--wrap`ped malloc family, global `new`/`delete`, and
   `port_RunOnLowStack` (game thread on an arena stack); `tools/ps5/ma_lowmem_probe.cpp` checks it and
-  passes on Linux x86-64; the PS5 run is pending (console was offline).
+  passes on Linux x86-64 and on the PS5 (13.60).
 
 ## Next steps
 
@@ -195,8 +195,7 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
    files), selectable with a CMake option so the Windows build stays as it is.
 2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
 3. PS5 (strategy A): low arena, wrapped malloc, global new/delete and the low-stack thread helper are
-   written (`port/portable/low_arena.cpp`, `port/ps5/lowmem_posix.cpp`); run `tools/ps5/ma_lowmem_probe.cpp`
-   on the console next. Keep everything below 2 GB (image at 0x10000000, arena at 0x40000000) so no
+   written and pass on the console (`tools/ps5/ma_lowmem_probe.cpp`, `docs/ps5-lowmem-probe.md`). Keep everything below 2 GB (image at 0x10000000, arena at 0x40000000) so no
    `u32`->`s32`->pointer sign extension can bite; the `/LARGEADDRESSAWARE:NO` Windows build tests the
    same. Before the first console build: `-fshort-wchar` + 16-bit `wcs*`, and the `long` audit.
 4. Low-image loader for the game: grow `tools/ps5/ma_lowimg_stub.c` to load the game ELF from a file.
