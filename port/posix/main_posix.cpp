@@ -40,11 +40,19 @@ extern BOOL FDX8Vid_bPortBorderless;	// Fang2/dx/fdx8vid.cpp
 	#if defined(__vita__)
 		#define _CONSOLE_ROOT		"ux0:data/metalarms"
 		#define _CONSOLE_NAME		"PS Vita"
+	#elif defined(MA_PS5_APP)
+		// The home-screen app: the game data sits in the title folder (/app0, read-only); the log,
+		// saves and args.txt go to the title's writable /download0.
+		#define _CONSOLE_ROOT		"/download0"
+		#define _CONSOLE_NAME		"PS5 app"
+		#define _DEFAULT_DATA_DIR	"/app0"
 	#else
 		#define _CONSOLE_ROOT		"/data/metalarms"
 		#define _CONSOLE_NAME		"PS5"
 	#endif
-	#define _DEFAULT_DATA_DIR		_CONSOLE_ROOT
+	#ifndef _DEFAULT_DATA_DIR
+		#define _DEFAULT_DATA_DIR	_CONSOLE_ROOT
+	#endif
 	#define _DEFAULT_LOG_FILE		_CONSOLE_ROOT "/ma_port.log"
 	#define _DEFAULT_ASSET_LOG_FILE	_CONSOLE_ROOT "/ma_port_asset_log.txt"
 #else
@@ -725,7 +733,12 @@ int main( int argc, char **argv )
 	static char *apszArgv[64];
 	int nArgc = 0;
 	apszArgv[nArgc++] = (char *)"ma_port";
-	if( FILE *pf = fopen( _CONSOLE_ROOT "/args.txt", "r" ) )
+	FILE *pf = fopen( _CONSOLE_ROOT "/args.txt", "r" );
+#if defined(MA_PS5_APP)
+	if( !pf ) pf = fopen( "/app0/args.txt", "r" );		// defaults shipped in the title folder
+	setenv( "MA_PORT_SAVE_DIR", _CONSOLE_ROOT "/saves", 0 );
+#endif
+	if( pf )
 	{
 		size_t n = fread( szArgs, 1, sizeof(szArgs) - 1, pf );
 		fclose( pf );

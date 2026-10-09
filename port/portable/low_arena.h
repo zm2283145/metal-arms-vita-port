@@ -48,7 +48,13 @@ int    port_LowArenaCheck( void );   // walks every block; returns 0 if consiste
 	#endif
 #endif
 #ifndef PORT_LOW_ARENA_DEFAULT_SIZE
-	#define PORT_LOW_ARENA_DEFAULT_SIZE (768u * 1024u * 1024u)
+	#if defined(MA_PS5_APP)
+		// The PS5 app: the OpenGL runtime's allocations (shader compiler, command buffers) share
+		// the arena with the game's, since the malloc wrapping covers the whole link.
+		#define PORT_LOW_ARENA_DEFAULT_SIZE (2048u * 1024u * 1024u)
+	#else
+		#define PORT_LOW_ARENA_DEFAULT_SIZE (768u * 1024u * 1024u)
+	#endif
 #endif
 
 #ifdef __cplusplus

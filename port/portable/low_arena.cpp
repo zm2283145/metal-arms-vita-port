@@ -34,6 +34,14 @@ int    port_LowArenaCheck( void ) { return 0; }
 #include <string.h>
 #include <stdint.h>
 #include <mutex>
+#if defined(MA_PS5_APP)
+extern "C" {
+int64_t sceKernelGetDirectMemorySize( void );
+int32_t sceKernelAllocateDirectMemory( int64_t start, int64_t end, size_t len, size_t align, int type, int64_t *phys );
+int32_t sceKernelMapDirectMemory( void **addr, size_t len, int prot, int flags, int64_t phys, size_t align );
+int32_t sceKernelReleaseDirectMemory( int64_t start, size_t len );
+}
+#endif
 
 #if defined(_WIN32)
 	#define WIN32_LEAN_AND_MEAN
@@ -134,6 +142,29 @@ bool Reserve( size_t nHint, size_t nBytes ) {
 	if( !p ) return false;
 	if( (uint64_t)(uintptr_t)p + nBytes > 0x100000000ull ) { VirtualFree( p, 0, MEM_RELEASE ); return false; }
 #else
+	#if defined(MA_PS5_APP)
+	// A folder title gets only a few hundred MB of flexible (mmap) memory, so the arena is direct
+	// memory (CPU-cached, the type the OpenGL runtime uses for its CPU heaps) mapped at the hint.
+	{
+		int64_t nPhys = 0;
+		void *pMap = (void *)nHint;
+		const size_t kAlign2M = 2u << 20;
+		if( sceKernelAllocateDirectMemory( 0, sceKernelGetDirectMemorySize(), nBytes, kAlign2M, 12, &nPhys ) == 0 )
+		{
+			// 0x10 fixed address, 0x80 do not replace an existing mapping.
+			int e = sceKernelMapDirectMemory( &pMap, nBytes, PROT_READ | PROT_WRITE, nHint ? 0x90 : 0, nPhys, kAlign2M );
+			if( e != 0 && nHint ) { pMap = (void *)nHint; e = sceKernelMapDirectMemory( &pMap, nBytes, PROT_READ | PROT_WRITE, 0, nPhys, kAlign2M ); }
+			if( e == 0 && pMap && (uint64_t)(uintptr_t)pMap + nBytes <= 0x100000000ull )
+			{
+				g_pBase = (uint8_t *)pMap;
+				g_nSize = nBytes;
+				return true;
+			}
+			if( e == 0 && pMap ) munmap( pMap, nBytes );
+			sceKernelReleaseDirectMemory( nPhys, nBytes );
+		}
+	}
+	#endif
 	int nFlags = MAP_ANONYMOUS | MAP_PRIVATE;
 	if( nHint ) {
 	#if defined(MAP_FIXED_NOREPLACE)

@@ -21,7 +21,15 @@ static bool _MakeContext( int w, int h, bool )
 {
 	if( !s_Ctx )
 	{
-		s_Ctx = OSMesaCreateContextExt( OSMESA_RGBA, 24, 8, 0, nullptr );
+		// MA_PORT_GL_CORE=1: an OpenGL 3.3 core profile context, the PS5 app's (ps5-opengl) dialect.
+		if( getenv( "MA_PORT_GL_CORE" ) )
+		{
+			const int attribs[] = { OSMESA_FORMAT, OSMESA_RGBA, OSMESA_DEPTH_BITS, 24, OSMESA_STENCIL_BITS, 8,
+									OSMESA_PROFILE, OSMESA_CORE_PROFILE, OSMESA_CONTEXT_MAJOR_VERSION, 3,
+									OSMESA_CONTEXT_MINOR_VERSION, 3, 0 };
+			s_Ctx = OSMesaCreateContextAttribs( attribs, nullptr );
+		}
+		else s_Ctx = OSMesaCreateContextExt( OSMESA_RGBA, 24, 8, 0, nullptr );
 		if( !s_Ctx ) return false;
 	}
 	s_nW = w; s_nH = h;

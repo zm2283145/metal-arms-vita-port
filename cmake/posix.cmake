@@ -123,6 +123,37 @@ function(ma_posix_executable name)
         -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=memalign,--wrap=posix_memalign,--wrap=aligned_alloc,--wrap=malloc_usable_size)
 endfunction()
 
+if(PS5APP)
+    # The PS5 home-screen app (cmake/ps5app.cmake): the hardware OpenGL device on ps5-opengl's
+    # EGL, ScePad, SceAudioOut (port/ps5app/platform_ps5app.cpp). port/ps5app/mkapp.sh links the
+    # objects with the OpenGL runtime and packages the folder title.
+    set(MA_PS5_TITLE_ID "PPSA99710" CACHE STRING "PS5 folder title ID")
+    set(MA_PS5_LOG_HOST "" CACHE STRING "PC address the app streams its log to (TCP 18200)")
+    add_library(ma_ps5app_main OBJECT port/posix/main_posix.cpp port/screenshot_port.cpp
+        port/ps5app/platform_ps5app.cpp)
+    ma_posix_settings(ma_ps5app_main)
+    target_compile_definitions(ma_ps5app_main PRIVATE MA_PS5_APP
+        $<$<BOOL:${MA_PS5_LOG_HOST}>:MA_PS5_LOG_HOST="${MA_PS5_LOG_HOST}">)
+    target_include_directories(ma_ps5app_main PRIVATE ${PS5_OPENGL_PREFIX}/include)
+    foreach(t smallamx fang2 ma_game ma_posix ma_gl)
+        target_compile_definitions(${t} PRIVATE MA_PS5_APP)
+    endforeach()
+    add_custom_target(ps5app ALL
+        COMMAND ${CMAKE_COMMAND} -E env PS5_NATIVE_APP_TEMPLATE=${PS5_NATIVE_APP_TEMPLATE}
+            PS5_OPENGL_PREFIX=${PS5_OPENGL_PREFIX} PS5_OPENGL_SRC=${PS5_OPENGL_SRC}
+            PS5_APP_SCE_SYS=${CMAKE_SOURCE_DIR}/port/ps5app/sce_sys
+            bash ${CMAKE_SOURCE_DIR}/port/ps5app/mkapp.sh ${CMAKE_BINARY_DIR}/app ${MA_PS5_TITLE_ID}
+            "Metal Arms: Glitch in the System"
+            $<TARGET_OBJECTS:ma_ps5app_main>
+            $<TARGET_FILE:ma_game> $<TARGET_FILE:fang2> $<TARGET_FILE:smallamx>
+            $<TARGET_FILE:ma_posix> $<TARGET_FILE:ma_gl>
+        COMMAND_EXPAND_LISTS
+        DEPENDS ma_ps5app_main ma_game fang2 smallamx ma_posix ma_gl
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+        COMMENT "Linking and packaging the PS5 app")
+    return()
+endif()
+
 if(VITA)
     # The PS Vita: vitaGL, sceCtrl / touch, sceAudioOut (port/vita/platform_vita.cpp).
     set(MA_VITA_TITLE_ID "MTLA00001" CACHE STRING "Vita title ID (9 characters)")
@@ -156,7 +187,14 @@ ma_posix_executable(ma_port port/posix/platform_null.cpp)
 if(PS5)
     set(_HB ${PS5_PAYLOAD_SDK}/target/user/homebrew)
     if(EXISTS ${_HB}/lib/libSDL2.a)
-        ma_posix_executable(ma_port_sdl port/sdl/platform_sdl.cpp
+        # The SDL video driver with a framebuffer allocation a payload can get (tools/ps5/patch_sdl_video.py).
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/SDL_ps5video_32m.o
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/ps5/patch_sdl_video.py ${_HB}/lib/libSDL2.a
+                ${PS5_PAYLOAD_SDK}/bin/llvm-ar ${CMAKE_BINARY_DIR}/SDL_ps5video_32m.o
+            DEPENDS ${_HB}/lib/libSDL2.a ${CMAKE_SOURCE_DIR}/tools/ps5/patch_sdl_video.py)
+        set_source_files_properties(${CMAKE_BINARY_DIR}/SDL_ps5video_32m.o PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+        ma_posix_executable(ma_port_sdl port/sdl/platform_sdl.cpp ${CMAKE_BINARY_DIR}/SDL_ps5video_32m.o
             LIBS ${_HB}/lib/libSDL2.a ${_HB}/lib/libsamplerate.a ${_HB}/lib/libiconv.a
                  -lSceSystemService -lSceUserService -lScePad -lSceAudioOut -lSceVideoOut -lSceKeyboard -lSceImeDialog)
         target_include_directories(ma_port_sdl PRIVATE ${_HB}/include/SDL2)

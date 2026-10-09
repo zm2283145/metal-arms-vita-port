@@ -233,8 +233,8 @@ public:
 	std::map<uint64_t, GLuint> fbos;					// (texture id, target, level) x renderbuffer -> FBO
 	GLuint nStreamVB = 0, nStreamIB = 0, nQuadVB = 0;
 	GLuint nBlitProgram = 0; GLint nBlitLocTex = -1;
-	std::string prelude;
-	bool bES;
+	std::string vsPrelude, fsPrelude;	// #version and the GLSL 1.x -> 3.30 core mapping
+	bool bES, bCore;
 	int nDrawableW = 0, nDrawableH = 0;
 	uint32_t nCurAttribMask = 0;
 	GLuint nCurProgram = ~0u, nCurFbo = ~0u, nCurArrayBuffer = ~0u, nCurElementBuffer = ~0u;
@@ -255,11 +255,28 @@ public:
 	GLDevice( IDirect3D9 *p, const D3DPRESENT_PARAMETERS *pPP ) : StateDevice( p, pPP )
 	{
 		bES = g_pPlat->bGLES;
-		prelude = bES ? "#version 100\nprecision highp float;\nprecision highp int;\n" : "#version 120\n";
+		// A core profile context (the PS5's ps5-opengl) has no attribute/varying/texture2D/gl_FragColor:
+		// the shaders keep their GLSL 1.x spelling and the prelude maps it onto GLSL 3.30.
+		GLint nProfile = 0;
+		if( !bES ) { glGetIntegerv_( GL_CONTEXT_PROFILE_MASK, &nProfile ); while( glGetError_() != GL_NO_ERROR ) {} }
+		bCore = ( nProfile & GL_CONTEXT_CORE_PROFILE_BIT ) != 0;
+		if( bES ) vsPrelude = fsPrelude = "#version 100\nprecision highp float;\nprecision highp int;\n";
+		else if( bCore )
+		{
+			vsPrelude = "#version 330 core\n#define attribute in\n#define varying out\n";
+			fsPrelude = "#version 330 core\n#define varying in\n#define texture2D texture\n#define textureCube texture\n"
+						"out vec4 d3d_fragOut;\n#define gl_FragColor d3d_fragOut\n";
+		}
+		else vsPrelude = fsPrelude = "#version 120\n";
 		glGenBuffers_( 1, &nStreamVB );
 		glGenBuffers_( 1, &nStreamIB );
 		if( glGenVertexArrays_ && glBindVertexArray_ ) { GLuint vao; glGenVertexArrays_( 1, &vao ); glBindVertexArray_( vao ); }
-		if( !bES ) { glEnable_( GL_VERTEX_PROGRAM_POINT_SIZE ); glEnable_( GL_POINT_SPRITE ); while( glGetError_() != GL_NO_ERROR ) {} }
+		if( !bES )
+		{
+			glEnable_( GL_VERTEX_PROGRAM_POINT_SIZE );
+			if( !bCore ) glEnable_( GL_POINT_SPRITE );		// always on in a core profile
+			while( glGetError_() != GL_NO_ERROR ) {}
+		}
 		glDisable_( GL_DITHER );
 		glPixelStorei_( GL_UNPACK_ALIGNMENT, 1 );
 		glPixelStorei_( GL_PACK_ALIGNMENT, 1 );
@@ -841,8 +858,8 @@ public:
 		}
 		else psSrc = FFPixelSource( nFFStages, bSprite );
 
-		const GLuint vs = CompileStage( GL_VERTEX_SHADER, vsKey, prelude + vsSrc + VSEpilogue( bWritesPsize ) );
-		const GLuint ps = CompileStage( GL_FRAGMENT_SHADER, psKey, prelude + psSrc + PSEpilogue() );
+		const GLuint vs = CompileStage( GL_VERTEX_SHADER, vsKey, vsPrelude + vsSrc + VSEpilogue( bWritesPsize ) );
+		const GLuint ps = CompileStage( GL_FRAGMENT_SHADER, psKey, fsPrelude + psSrc + PSEpilogue() );
 		if( !vs || !ps ) return nullptr;
 		const GLuint prog = glCreateProgram_();
 		glAttachShader_( prog, vs );
@@ -1330,8 +1347,8 @@ public:
 	{
 		if( !nBlitProgram )
 		{
-			const std::string vs = prelude + "attribute vec4 d3d_in0;\nvarying vec2 uv;\nvoid main() { uv = d3d_in0.zw; gl_Position = vec4( d3d_in0.xy, 0.0, 1.0 ); }\n";
-			const std::string fs = prelude + "uniform sampler2D t;\nvarying vec2 uv;\nvoid main() { gl_FragColor = texture2D( t, uv ); }\n";
+			const std::string vs = vsPrelude + "attribute vec4 d3d_in0;\nvarying vec2 uv;\nvoid main() { uv = d3d_in0.zw; gl_Position = vec4( d3d_in0.xy, 0.0, 1.0 ); }\n";
+			const std::string fs = fsPrelude + "uniform sampler2D t;\nvarying vec2 uv;\nvoid main() { gl_FragColor = texture2D( t, uv ); }\n";
 			const GLuint a = CompileStage( GL_VERTEX_SHADER, "blit-v", vs ), b = CompileStage( GL_FRAGMENT_SHADER, "blit-f", fs );
 			nBlitProgram = glCreateProgram_();
 			glAttachShader_( nBlitProgram, a ); glAttachShader_( nBlitProgram, b );

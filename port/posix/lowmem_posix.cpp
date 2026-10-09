@@ -14,6 +14,7 @@
 #include "lowmem_posix.h"
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <errno.h>
 #include <pthread.h>
@@ -82,9 +83,16 @@ size_t __wrap_malloc_usable_size( void *p ) {
 }
 } // extern "C"
 
+#if !defined(MA_PS5_APP)		// the PS5 app's runtime (app_cpp_runtime.cpp) has operators that call malloc / free
+// Out of arena memory in operator new: bad_alloc, or (exceptions off, the PS5 app) a report and abort.
+#if __cpp_exceptions
+	#define _NEW_FAILED( n ) throw std::bad_alloc()
+#else
+	#define _NEW_FAILED( n ) ( fprintf( stderr, "operator new(%zu): low arena exhausted\n", (size_t)( n ) ), abort() )
+#endif
 static void *_New( size_t n ) {
 	void *p = port_LowMalloc( n ? n : 1 );
-	if( !p ) throw std::bad_alloc();
+	if( !p ) _NEW_FAILED( n );
 	return p;
 }
 static void _Delete( void *p ) {
@@ -106,7 +114,7 @@ void operator delete[]( void *p, const std::nothrow_t & ) noexcept { _Delete( p 
 #if __cpp_aligned_new
 void *operator new( size_t n, std::align_val_t a ) {
 	void *p = port_LowMemalign( (size_t)a, n ? n : 1 );
-	if( !p ) throw std::bad_alloc();
+	if( !p ) _NEW_FAILED( n );
 	return p;
 }
 void *operator new[]( size_t n, std::align_val_t a ) { return operator new( n, a ); }
@@ -115,6 +123,7 @@ void operator delete[]( void *p, std::align_val_t ) noexcept { _Delete( p ); }
 void operator delete( void *p, size_t, std::align_val_t ) noexcept { _Delete( p ); }
 void operator delete[]( void *p, size_t, std::align_val_t ) noexcept { _Delete( p ); }
 #endif
+#endif // !MA_PS5_APP
 
 namespace {
 struct LowStackCall { int (*pfn)( void * ); void *pArg; int nResult; };

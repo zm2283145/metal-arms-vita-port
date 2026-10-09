@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 namespace {
 
@@ -271,8 +272,32 @@ void _ClosePad( SDL_JoystickID id )
 // ---------------------------------------------------------------------------
 // Backend interface (platform_posix.h, win32_posix_platform.h)
 // ---------------------------------------------------------------------------
+#if defined(__PROSPERO__)
+extern "C" int sceSystemServiceGetAppIdOfRunningBigApp( void );
+extern "C" int sceSystemServiceKillApp( int appId, int how, int reason, int core );
+
+// The foreground app (whatever the payload was launched over) holds video out bus 0, so SDL's
+// sceVideoOutOpen fails with EBUSY. MA_PORT_PS5_KILL_BIGAPP=1 closes it first, as the homebrew
+// launcher does before starting a title, and gives the system a moment to release the display.
+static void _FreeVideoOut( void )
+{
+	const char *psz = getenv( "MA_PORT_PS5_KILL_BIGAPP" );
+	if( !psz || atoi( psz ) == 0 ) return;
+	const int app = sceSystemServiceGetAppIdOfRunningBigApp();
+	_Log( "[ps5] running BigApp: 0x%x\n", app );
+	if( app <= 0 ) return;
+	const int e = sceSystemServiceKillApp( app, -1, 0, 0 );
+	_Log( "[ps5] sceSystemServiceKillApp: 0x%x\n", e );
+	for( int i = 0; i < 40 && sceSystemServiceGetAppIdOfRunningBigApp() > 0; i++ ) usleep( 100000 );
+	usleep( 500000 );
+}
+#endif
+
 void posix_PlatformInit( void )
 {
+#if defined(__PROSPERO__)
+	_FreeVideoOut();
+#endif
 	SDL_SetHint( SDL_HINT_NO_SIGNAL_HANDLERS, "1" );		// main_posix.cpp has its own
 	if( SDL_Init( SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS ) != 0 )
 	{
