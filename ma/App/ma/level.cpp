@@ -2866,10 +2866,12 @@ static void _MusicWork( void ) {
 													_LMData.fMusicVolume * _LMData.fCurrentFadeToVolume,
 													_STREAM_MUSIC,
 													_LMData.bPlayNewTrackAsMusic );
-			_aStreamingAudioInfo[ _LMData.nMusicIndex ].fVolume = _LMData.fMaxMusicVolume;
 
 			if( _LMData.nMusicIndex != -1 ) {
 				// stream start successful
+				// (the original stored this before the check; a failed start wrote 4 bytes in front of
+				// the array, over level.cpp's system flag on the 64-bit builds)
+				_aStreamingAudioInfo[ _LMData.nMusicIndex ].fVolume = _LMData.fMaxMusicVolume;
 				fclib_strcpy( _LMData.szCurrentMusic, _LMData.szNewMusic );
 				_LMData.nMusicState = _LEVEL_MUSIC_STATE_PLAYING;
 			} else {

@@ -1,4 +1,4 @@
-# POSIX build (Linux test build; PS5 and Vita next)
+# POSIX build (Linux test build and PS5; Vita next)
 
 The same engine and game as the Windows build, compiled with clang for 64-bit POSIX targets. The Linux
 x86-64 build is headless (no window, no GPU, no sound device) and is the test vehicle for the consoles:
@@ -50,11 +50,39 @@ initializers moved off declarations that a `goto` jumps over, forward declaratio
 where a 32-bit value is shared, two functions no longer `FINLINE` because other files call them, and the
 SmallAMX script VM using its portable interpreter (its GNU C one stores code addresses in 32-bit cells).
 
+## PS5 (homebrew, ps5-payload-sdk)
+
+The same tree builds as a PS5 payload with the ps5-payload-sdk toolchain (its clang targets
+x86_64 FreeBSD with the PS5's libc; `wchar_t` is already 2 bytes there). `cmake/posix.cmake` sees
+`PS5` (set by the SDK's toolchain file) and defines `MA_PS5`, builds position-independent code and
+links without pthread/libm/libdl.
+
+    cmake -S . -B build-ps5 -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_TOOLCHAIN_FILE=$PS5_PAYLOAD_SDK/toolchain/prospero.cmake -DMA_SHADER_HEADERS=<build-base/shaders>
+    ninja -C build-ps5
+    $PS5_PAYLOAD_SDK/bin/llvm-strip -o ma_port.elf build-ps5/ma_port
+
+Running it (`tools/ps5/README.md` has the details): the ELF loader would put the 30 MB image high,
+so `tools/ps5/ma_run.c` loads `/data/metalarms/ma_port.elf` at 0x10000000 (relocations applied) and
+the low arena sits at 0x40000000, which keeps every pointer below 4 GB as strategy A needs. There is
+no command line: `/data/metalarms/args.txt` holds the arguments (`NAME=VALUE` entries become
+environment variables), the master file, log and saves live in `/data/metalarms`, and assertions are
+logged rather than prompted. `tools/ps5/ma_put.c` / `ma_put.py` copy files to the console and
+`tools/ps5/ps5_sweep.py` runs the level sweep there.
+
 ## Status (2026-10-09)
 
 - All 57 levels load with `-world-only`; every log is identical to the Windows x64 build's
   (we13multi13 fails on every build).
 - `-mission wecdsneak01` plays (about 1,000 frames a second headless); its log matches the Windows
   x64 log except for one memory-use figure (the debris system's objects are 16 bytes smaller).
-- Next: an SDL2 backend (window, input, audio sink) and the OpenGL device under the D3D9 interface,
-  then the PS5 build of the same tree (ps5-payload-sdk clang, loaded low by `tools/ps5/ma_lowimg_stub.c`).
+- PS5 (headless, `tools/ps5/ps5_sweep.py`): all 57 levels load with `-world-only` (1-4 s each from
+  the console's storage; we13multi13 fails as on every build), and all 41 campaign missions run for
+  25 s with no crash or assertion, at several hundred frames a second, with logs matching Linux and
+  Windows. In the first mission sweep three runs (webccolis04, wesccorros1, wesrrepair1) ended about
+  a second before their timer without a message; nine reruns of them with a frame log all completed,
+  so that is not understood yet. The PS5 run exposed an original bug in level.cpp's music code: a failed music stream start
+  stored its volume at index -1, 4 bytes in front of the stream table. On the PS5 that is level.cpp's
+  system flag (every frame then asserted); elsewhere it hit padding. The store now comes after the check.
+- Next: an SDL2 backend (window, input, audio sink) and the OpenGL device under the D3D9 interface
+  (on the PS5: video out, pads and audio through the console's libraries).

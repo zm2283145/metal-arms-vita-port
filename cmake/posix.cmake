@@ -17,7 +17,7 @@
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "The POSIX build needs clang (it uses -fms-extensions and -fdelayed-template-parsing).")
 endif()
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT PS5)
     message(FATAL_ERROR "The POSIX build targets 64-bit hosts.")
 endif()
 set(CMAKE_CXX_STANDARD 14)
@@ -37,12 +37,13 @@ function(ma_posix_settings tgt)
         MA_POSIX NOMINMAX
         _FANGDEF_PLATFORM_WIN _FANGDEF_ENABLE_DEV_FEATURES _FANGDEF_WINGC _FANGDEF_NO_ASM
         MA_NO_BINK __RADINEXE__ MA_LOW_ARENA MA_PC_INPUT
+        $<$<BOOL:${PS5}>:MA_PS5>
         $<$<CONFIG:Debug>:_DEBUG>
         $<$<NOT:$<CONFIG:Debug>>:NDEBUG _FANGDEF_TEST_BUILD>)
     target_compile_options(${tgt} PRIVATE
         -include ${CMAKE_SOURCE_DIR}/port/posix/include/posix_prefix.h
         -fshort-wchar -fms-extensions -fdelayed-template-parsing -fno-strict-aliasing -fwrapv
-        -fno-omit-frame-pointer -fno-pie
+        -fno-omit-frame-pointer $<$<NOT:$<BOOL:${PS5}>>:-fno-pie>
         -Wno-everything)
     target_include_directories(${tgt} PRIVATE
         ${CMAKE_SOURCE_DIR}/port/posix/include
@@ -69,7 +70,7 @@ add_library(fang2 STATIC ${FANG2_SOURCES}
     port/pc_input.cpp port/pc_display.cpp)
 ma_posix_settings(fang2)
 # RAD's headers only know Windows/Mac; the null Bink layer and the movie code see the Win32 branch.
-set_source_files_properties(port/portable/bink_null.cpp ma/Lib/Fang2/dx/fdx8movie2.cpp PROPERTIES COMPILE_DEFINITIONS WIN32)
+set_source_files_properties(port/portable/bink_null.cpp ma/Lib/Fang2/dx/fdx8movie2.cpp PROPERTIES COMPILE_DEFINITIONS "WIN32;__stdcall=")
 target_link_libraries(fang2 PUBLIC smallamx)
 
 set(MA_GAME_SOURCES ${MA_SOURCES})
@@ -85,14 +86,21 @@ add_library(ma_posix STATIC
 ma_posix_settings(ma_posix)
 target_compile_options(ma_posix PRIVATE -Wall -Wno-unused-parameter -Wno-everything)
 
-find_package(Threads REQUIRED)
 add_executable(ma_port port/posix/main_posix.cpp port/screenshot_port.cpp)
 ma_posix_settings(ma_port)
-target_link_libraries(ma_port PRIVATE
-    -Wl,--start-group ma_game fang2 smallamx ma_posix -Wl,--end-group
-    Threads::Threads ${CMAKE_DL_LIBS} m)
+if(PS5)
+    # ps5-payload-sdk: a position-independent payload that tools/ps5/ma_run.c loads at
+    # 0x10000000 (the low arena sits at 0x40000000).
+    target_link_libraries(ma_port PRIVATE
+        -Wl,--start-group ma_game fang2 smallamx ma_posix -Wl,--end-group)
+else()
+    find_package(Threads REQUIRED)
+    target_link_libraries(ma_port PRIVATE
+        -Wl,--start-group ma_game fang2 smallamx ma_posix -Wl,--end-group
+        Threads::Threads ${CMAKE_DL_LIBS} m)
+endif()
 # Strategy A, as on the PS5: the image is linked at a fixed low address (non-PIE), every malloc /
 # new goes to the low arena (port/posix/lowmem_posix.cpp), and the engine's threads run on stacks
 # from the arena (win32_posix.cpp CreateThread, main_posix.cpp), so every pointer fits in 32 bits.
-target_link_options(ma_port PRIVATE -no-pie
+target_link_options(ma_port PRIVATE $<$<NOT:$<BOOL:${PS5}>>:-no-pie>
     -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=memalign,--wrap=posix_memalign,--wrap=aligned_alloc,--wrap=malloc_usable_size)

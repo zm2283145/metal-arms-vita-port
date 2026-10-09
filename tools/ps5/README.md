@@ -1,4 +1,30 @@
-# PS5 probes (console-port branch)
+# PS5 tools (console-port branch)
+
+## Running the port
+
+Build `ma_port.elf` as in `docs/posix-build.md`, then build the two helpers:
+
+    $SDK/bin/prospero-clang -Wall -O2 -o ma_put.elf ma_put.c
+    $SDK/bin/prospero-clang -Wall -O2 -o ma_run.elf ma_run.c
+
+1. Send `ma_put.elf` to the ELF loader (port 9021); it stays resident and receives files on port 9045.
+2. Copy the game over (paths must be under `/data/`):
+
+       python3 ma_put.py <ps5-ip> ma_port.elf /data/metalarms/ma_port.elf \
+           <gamedata>/mettlearms_gc.mst /data/metalarms/mettlearms_gc.mst args.txt /data/metalarms/args.txt
+
+   `args.txt` is the command line, for example
+   `-mission wecdsneak01 -no-audio -save-dir /data/metalarms/saves -exit-after 25`
+   (`NAME=VALUE` entries become environment variables, such as `MA_PORT_VOCAB_CHECK=1`).
+3. Send `ma_run.elf` to the ELF loader for each run. It maps `/data/metalarms/ma_port.elf` at
+   0x10000000 and calls it; the game's output comes back on the loader socket and the log is written
+   to `/data/metalarms/ma_port.log`.
+
+`ps5_sweep.py <ps5-ip> [--world|--mission|--level] [--coop N] [levels]` repeats steps 2-3 for every
+level (with ma_put still listening) and writes `build-logs/ps5/sweep/summary-<mode>.txt`, comparing
+assertions with the Windows x64 sweep logs from `tools/run_level_sweep.py`.
+
+## Memory probes
 
 Small ps5-payload-sdk payloads used to choose the PS5 memory strategy. Results:
 `docs/ps5-lowmem-probe.md`.

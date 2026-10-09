@@ -392,7 +392,11 @@ extern "C" void GlobalMemoryStatus( MEMORYSTATUS_PORT *p )
 {
 	memset( p, 0, sizeof(*p) );
 	p->dwLength = sizeof(*p);
+#if defined(_SC_PHYS_PAGES) && defined(_SC_AVPHYS_PAGES)
 	long nPages = sysconf( _SC_PHYS_PAGES ), nAvail = sysconf( _SC_AVPHYS_PAGES ), nPage = sysconf( _SC_PAGESIZE );
+#else
+	long nPages = 1l << 18, nAvail = 1l << 18, nPage = 4096;		// report 1 GB
+#endif
 	p->dwTotalPhys = (SIZE_T)nPages * (SIZE_T)nPage;
 	p->dwAvailPhys = (SIZE_T)nAvail * (SIZE_T)nPage;
 	p->dwTotalVirtual = p->dwAvailVirtual = (SIZE_T)2 << 30;

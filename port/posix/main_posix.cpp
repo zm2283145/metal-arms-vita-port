@@ -27,13 +27,30 @@
 #include <string.h>
 #include <unistd.h>
 #include <mutex>
+#include <thread>
+#include <chrono>
 
 extern BOOL FDX8Vid_bPortBorderless;	// Fang2/dx/fdx8vid.cpp
 
-#define _DEFAULT_DATA_DIR		"gamedata/files"
+#if defined(MA_PS5)
+	// PS5: no command line; the data, logs and saves live under /data/metalarms and extra arguments
+	// come from /data/metalarms/args.txt (see main()).
+	#define _PS5_ROOT				"/data/metalarms"
+	#define _DEFAULT_DATA_DIR		_PS5_ROOT
+#else
+	#define _DEFAULT_DATA_DIR		"gamedata/files"
+#endif
 #define _DEFAULT_MASTER_FILE	"mettlearms_gc.mst"
-#define _DEFAULT_LOG_FILE		"ma_port.log"
-#define _DEFAULT_ASSET_LOG_FILE	"ma_port_asset_log.txt"
+#if defined(MA_PS5)
+	#define _DEFAULT_LOG_FILE		_PS5_ROOT "/ma_port.log"
+#else
+	#define _DEFAULT_LOG_FILE		"ma_port.log"
+#endif
+#if defined(MA_PS5)
+	#define _DEFAULT_ASSET_LOG_FILE	_PS5_ROOT "/ma_port_asset_log.txt"
+#else
+	#define _DEFAULT_ASSET_LOG_FILE	"ma_port_asset_log.txt"
+#endif
 
 static const f32 _FANG_HEAP_MB = 128.0f;		// desktop has plenty; the original PC build used 64
 
@@ -72,6 +89,7 @@ static char _szDiscordLargeImage[128];
 static char _szDiscordLargeText[128];
 static bool _bDevMenu = false;
 
+static float _fExitAfterSecs = 0.0f;		// -exit-after S: end the process S seconds after start (headless tests)
 static FILE *_pLog = NULL;
 static DWORD _nMainThreadId = 0;
 static GameloopInitParm_t _GameInitParms;
@@ -352,6 +370,7 @@ static bool _ParseArgs( int argc, char **argv )
 			}
 			_bStartAt = true;
 		}
+		else if( !_stricmp( pszArg, "-exit-after" ) && bHasValue )	_fExitAfterSecs = (float)atof( argv[++i] );		// POSIX: timed test runs
 		else if( !_stricmp( pszArg, "-res" ) && bHasValue )
 		{
 			if( sscanf( argv[++i], "%dx%d", &_nReqWidth, &_nReqHeight ) != 2 || _nReqWidth < 320 || _nReqHeight < 200 )
@@ -491,6 +510,18 @@ static int _Main( int argc, char **argv )
 	Fang_bPortDiag = _bPortDiag || ( GetEnvironmentVariableA( "MA_PORT_DIAG", szDiag, sizeof(szDiag) ) > 0 && szDiag[0] == '1' );
 
 	_pLog = fopen( _szLogFile, "w" );
+	if( _fExitAfterSecs > 0.0f )
+	{
+		// The game only exits from its menus, so timed runs (Linux sweeps, the headless PS5) end here.
+		std::thread( []()
+		{
+			std::this_thread::sleep_for( std::chrono::milliseconds( (long long)( _fExitAfterSecs * 1000.0f ) ) );
+			_Log( "Port: -exit-after %.1f s reached; exiting.\n", _fExitAfterSecs );
+			_LogFlush();
+			fflush( NULL );
+			_exit( 0 );
+		} ).detach();
+	}
 	if( _pLog ) setvbuf( _pLog, NULL, _IOLBF, 0 );		// line-buffered: tests stop the game with a signal
 	atexit( _LogFlush );
 
@@ -673,6 +704,32 @@ static int _MainTrampoline( void *p ) { MainArgs *a = (MainArgs *)p; return _Mai
 
 int main( int argc, char **argv )
 {
+#if defined(MA_PS5)
+	// Arguments from /data/metalarms/args.txt (whitespace separated), after the program name;
+	// NAME=VALUE entries set environment variables (MA_PORT_FRAME_LOG=600, MA_PORT_VOCAB_CHECK=1, ...).
+	static char szArgs[4096];
+	static char *apszArgv[64];
+	int nArgc = 0;
+	apszArgv[nArgc++] = (char *)"ma_port";
+	if( FILE *pf = fopen( _PS5_ROOT "/args.txt", "r" ) )
+	{
+		size_t n = fread( szArgs, 1, sizeof(szArgs) - 1, pf );
+		fclose( pf );
+		szArgs[n] = 0;
+		for( char *p = strtok( szArgs, " \t\r\n" ); p && nArgc < 63; p = strtok( NULL, " \t\r\n" ) )
+		{
+			char *pEq = strchr( p, '=' );
+			if( pEq && p[0] >= 'A' && p[0] <= 'Z' ) { *pEq = 0; setenv( p, pEq + 1, 1 ); continue; }	// NAME=VALUE sets an environment variable
+			apszArgv[nArgc++] = p;
+		}
+	}
+	apszArgv[nArgc] = NULL;
+	argc = nArgc;
+	argv = apszArgv;
+	setenv( "MA_PORT_ASSERTS", "log", 0 );		// nobody can answer an assertion prompt on the console
+	setvbuf( stdout, NULL, _IONBF, 0 );
+	printf( "Metal Arms port (PS5): %d argument(s) from " _PS5_ROOT "/args.txt\n", argc - 1 );
+#endif
 	MainArgs Args = { argc, argv };
 	int nResult = 1;
 	if( port_RunOnLowStack( _MainTrampoline, &Args, 16u << 20, &nResult ) != 0 )
