@@ -2461,7 +2461,15 @@ CFTexInst *ftex_CreateDynamicEMBM( u32 nTexelsAcross, u32 nTexelsDown, cchar *ps
 								&pTexData->pD3DTexture
 							) ) ) 
 	{
-		goto _CreateEMBMFailure;
+		// Port: many current drivers no longer expose X8L8V8U8.  Q8W8V8U8 is also 32 bpp signed
+		// with U/V in the low two bytes, which is all the EMBM update writes.
+		if( FAILED( hr = FDX8_pDev->CreateTexture( pTexData->nD3DWidth, pTexData->nD3DHeight, 1, nUsage,
+								D3DFMT_Q8W8V8U8, d3dPool, &pTexData->pD3DTexture ) ) )
+		{
+			DEVPRINTF( "ftex_CreateDynamicEMBM(): no 32-bit bump format available (hr=0x%08x); liquid '%s' renders without EMBM.\n", (u32)hr, pszName );
+			goto _CreateEMBMFailure;
+		}
+		pTexData->nD3DFormatColor = D3DFMT_Q8W8V8U8;
 	}
 
 	if( phRes ) 
@@ -2517,6 +2525,10 @@ void ftex_HeightMapToEMBM(CFTexInst *pTex, f32 *pfData, BOOL bVec3)
 {
 	//16K buffer for texture modification (4*64*64)
 	static u32 pBuffer[64*64];
+
+	if( pTex == NULL || pTex->GetTexDef() == NULL || pTex->GetTexDef()->pTexData == NULL ) {
+		return;	// EMBM texture could not be created (see ftex_CreateDynamicEMBM)
+	}
 
 	FTexDef_t *pTexDef = pTex->GetTexDef();
 	FTexInfo_t *pTexInfo = &pTexDef->TexInfo;

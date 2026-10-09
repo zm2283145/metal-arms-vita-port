@@ -5562,7 +5562,9 @@ BOOL CEntity::_WorldShapeCreateCallback( cchar *pszWorldResName, const void *pFi
 				if ( pShapeMesh->m_papszLightMapName[0] )
 				{
 					// This object has instance lightmaps
-					pWorldMesh->SetLightmaps( (cchar **)pShapeMesh->m_papszLightMapName, pShapeMesh->m_anLightMapMotif, FWORLD_MAX_MESH_SHAPE_LIGHTMAPS );
+					cchar *apszLightMapNames[FWORLD_MAX_MESH_SHAPE_LIGHTMAPS];	// m_papszLightMapName holds 4-byte FPtr32 slots
+					for ( u32 nLM = 0; nLM < FWORLD_MAX_MESH_SHAPE_LIGHTMAPS; nLM++ ) apszLightMapNames[nLM] = pShapeMesh->m_papszLightMapName[nLM];
+					pWorldMesh->SetLightmaps( apszLightMapNames, pShapeMesh->m_anLightMapMotif, FWORLD_MAX_MESH_SHAPE_LIGHTMAPS );
 				}
 				if ( pShapeMesh->m_nColorStreamCount )
 				{

@@ -6647,6 +6647,7 @@ void fsh_RenderPlane(u32 nPlaneID, f32 fScaleU, f32 fScaleV, f32 fScrollU, f32 f
 {
 #if FANG_PLATFORM_DX
 	if (!bRenderPlane) return;
+	if (pEMBM == NULL) return;	// port: bump texture unavailable on this device
 	u32 nQuad=1, n, nPasses;
 	f32 fDeltaY=0.0f;
 	fsh_Render_Plane_t *pPlane = &_aRenderPlanes[nPlaneID];

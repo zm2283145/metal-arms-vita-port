@@ -66,6 +66,7 @@ function(ma_common_settings tgt)
         $<$<BOOL:${MA_NO_ASM}>:_FANGDEF_NO_ASM>
         $<$<BOOL:${MA_X64}>:__RADINEXE__>
         $<$<BOOL:${MA_X64}>:MA_NO_BINK>
+    $<$<BOOL:${MA_X64}>:MA_LOW_ARENA>
         $<$<CONFIG:Debug>:_DEBUG>
         $<$<CONFIG:Release>:NDEBUG _FANGDEF_TEST_BUILD>
     )
@@ -121,7 +122,7 @@ set(MA_BINK_NULL)
 if(MA_X64)
     set(MA_BINK_NULL port/portable/bink_null.cpp)
 endif()
-add_library(fang2 STATIC ${FANG2_SOURCES} ${MA_BINK_NULL} port/portable/fptr32.cpp port/compat/d3d8_compat.cpp port/gcaudio.cpp port/gcdata.cpp port/gcmesh.cpp port/pc_input.cpp port/pc_display.cpp port/discord_rpc.cpp)
+add_library(fang2 STATIC ${FANG2_SOURCES} ${MA_BINK_NULL} port/portable/fptr32.cpp port/portable/low_arena.cpp port/compat/d3d8_compat.cpp port/gcaudio.cpp port/gcdata.cpp port/gcmesh.cpp port/pc_input.cpp port/pc_display.cpp port/discord_rpc.cpp)
 target_compile_definitions(fang2 PRIVATE MA_PC_INPUT)
 add_dependencies(fang2 ma_shaders)
 ma_common_settings(fang2)
@@ -180,3 +181,8 @@ target_link_libraries(portable_math_test PRIVATE fang2 smallamx
     $<$<NOT:$<BOOL:${MA_X64}>>:${MA_ROOT}/Lib/Bink/binkw32.lib>
     d3d9 dinput8 dxguid dsound winmm ws2_32 msacm32
     user32 gdi32 advapi32 ole32 shell32 comdlg32 dbghelp)
+
+# Stress test for the below-4GB engine heap (port/portable/low_arena.cpp).
+add_executable(low_arena_test EXCLUDE_FROM_ALL tools/test_low_arena.cpp port/portable/low_arena.cpp)
+target_include_directories(low_arena_test PRIVATE port/portable)
+target_link_options(low_arena_test PRIVATE /SUBSYSTEM:CONSOLE)

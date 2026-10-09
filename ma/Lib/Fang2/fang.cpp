@@ -32,6 +32,17 @@
 #include "fmath.h"
 #include "fres.h"
 
+// Port: on 64-bit consoles the engine heap must sit below 4 GB (u32 pointer fields everywhere),
+// so the system allocations behind fang_Malloc come from the low arena (port/portable/low_arena.cpp).
+#if defined(MA_LOW_ARENA)
+	#include "portable/low_arena.h"
+	#define _FANG_SYS_MALLOC( n )	port_LowMalloc( n )
+	#define _FANG_SYS_FREE( p )		port_LowFree( p )
+#else
+	#define _FANG_SYS_MALLOC( n )	malloc( n )
+	#define _FANG_SYS_FREE( p )		free( p )
+#endif
+
 #if FANG_DETECT_MEMLEAKS
 	#include "flinklist.h"
 #endif
@@ -859,7 +870,7 @@ void fang_Free( void *pMemBlock ) {
 #if FANG_PLATFORM_GC
 		OSFree( pInfo->pMemBlock );
 #else
-		free( pInfo->pMemBlock );
+		_FANG_SYS_FREE( pInfo->pMemBlock );
 #endif
 	}
 }
@@ -929,7 +940,7 @@ void fang_Free( void *pMemBlock ) {
 #if FANG_PLATFORM_GC
 		OSFree( pInfo->pMemBlock );
 #else
-		free( pInfo->pMemBlock );
+		_FANG_SYS_FREE( pInfo->pMemBlock );
 #endif
 	}
 }
@@ -942,7 +953,7 @@ static void _FreeAll( void ) {
 #if FANG_PLATFORM_GC
 		OSFree( pInfo->pMemBlock );
 #else
-		free( pInfo->pMemBlock );
+		_FANG_SYS_FREE( pInfo->pMemBlock );
 #endif
 	}
 }
@@ -978,9 +989,17 @@ static void *_Malloc( u32 nBytes, u32 nByteAlignment ) {
 #if FANG_PLATFORM_GC
 	pMallocMemBlock = OSAlloc( nBytesToAlloc );
 #else
-	pMallocMemBlock = malloc( nBytesToAlloc );
+	pMallocMemBlock = _FANG_SYS_MALLOC( nBytesToAlloc );
 #endif
 	if( pMallocMemBlock == NULL ) {
+#if defined(MA_LOW_ARENA)
+		{
+			PortLowArenaStats_t Stats;
+			port_LowArenaGetStats( &Stats );
+			DEVPRINTF( "fang _Malloc(): low arena out of memory for %u bytes (arena %u MB at 0x%08x, in use %u MB, largest free %u KB).\n",
+				nBytesToAlloc, (u32)(Stats.nSize >> 20), (u32)Stats.nBase, (u32)(Stats.nBytesInUse >> 20), (u32)(Stats.nLargestFree >> 10) );
+		}
+#endif
 		return NULL;
 	}
 

@@ -161,14 +161,24 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
   padding emulation and FGAMEDATA_FLAGS_ALIGN_STRUCT64 for nested structs; MA_PORT_VOCAB_CHECK to
   compare Win32 and x64 table layouts; MA_PORT_ASSERTS for unattended runs
   (`tools/run_game_test.py`).
+- 2026-10-09: **all 42 campaign missions run on x64.** `tools/run_level_sweep.py --mission` plays each
+  mission for 25 s on both builds (`--world` does the -world-only load of every level). Fixed on the
+  way: mesh-shape lightmap names (an FPtr32 array passed on as `cchar **`), the detpack sound-group
+  vocab entries (`sizeof(u32)` for pointers), and a crash on both builds where liquid surfaces asked
+  for the `X8L8V8U8` bump format that current drivers lack (now falls back to `Q8W8V8U8`, or skips
+  the effect). The x64 build now takes all engine memory (`fang_Malloc`) from the low arena
+  (`port/portable/low_arena.cpp`, enabled by `MA_LOW_ARENA`), the allocator the PS5 build will use;
+  `low_arena_test` stress-tests it (also clean under ASan/UBSan/TSan on Linux).
 
 ## Next steps
 
 1. Phase 1.2: SDL2 platform layer behind the existing Win32 code (window, input, audio, threads,
    files), selectable with a CMake option so the Windows build stays as it is.
 2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
-3. PS5 (strategy A): low-arena `_Malloc` + `operator new`, low-stack game thread (`FPtr32<T>` for
-   on-disk structures is done and verified on x64). Next x64 checks: more missions, saves, the AMX
-   scripts in longer play, then compare `MA_PORT_VOCAB_CHECK` output across all levels. Prove it first in the Windows x64 build: Windows also
-   lets a process reserve memory below 4 GB (`VirtualAlloc` with an explicit address).
+3. PS5 (strategy A): the low arena is done and used by every `fang_Malloc`. Still to do: send C++
+   `new`/`malloc` outside Fang there too (link with `--wrap=malloc` etc. in the PS5 build), and run
+   the game loop on a thread whose stack comes from the arena. Keep everything below 2 GB (image at
+   0x10000000, arena at 0x40000000) so no `u32`->`s32`->pointer sign extension can bite; that is also
+   what the `/LARGEADDRESSAWARE:NO` Windows build tests. Next x64 checks: saves, the AMX scripts in
+   longer play, multiplayer maps.
 4. Low-image loader for the game: grow `tools/ps5/ma_lowimg_stub.c` to load the game ELF from a file.
