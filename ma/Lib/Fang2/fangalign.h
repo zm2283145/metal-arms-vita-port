@@ -162,7 +162,7 @@ extern BOOL _FRes_bHasDestructor;
 					if( !_FRes_bHasDestructor ) {															\
 						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == pMemoryBlock), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					} else {																				\
-						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u32)pMemoryBlock+sizeof(u32))), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
+						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u8 *)pMemoryBlock+sizeof(u32))), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					}																						\
 					fres_DebugDelete( pMemoryBlock, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName) );	\
 				}																							\
@@ -249,7 +249,7 @@ extern BOOL _FRes_bHasDestructor;
 					if( !_FRes_bHasDestructor ) {															\
 						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == pMemoryBlock), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					} else {																				\
-						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u32)pMemoryBlock+sizeof(u32))), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
+						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u8 *)pMemoryBlock+sizeof(u32))), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					}																						\
 					fres_DebugDelete( pMemoryBlock, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName) );	\
 				}																							\
@@ -439,7 +439,7 @@ extern BOOL _FRes_bHasDestructor;
 					if( !_FRes_bHasDestructor ) {															\
 						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == pMemoryBlock), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					} else {																				\
-						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u32)pMemoryBlock+FCLASS_BYTE_ALIGN)), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
+						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u8 *)pMemoryBlock+FCLASS_BYTE_ALIGN)), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					}																						\
 					fres_DebugDelete( pMemoryBlock, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName) );	\
 				}																							\
@@ -526,7 +526,7 @@ extern BOOL _FRes_bHasDestructor;
 					if( !_FRes_bHasDestructor ) {															\
 						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == pMemoryBlock), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					} else {																				\
-						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u32)pMemoryBlock+4)), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
+						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u8 *)pMemoryBlock+4)), "Fang: Use 'fdelete_array()' instead of 'delete []'." ); \
 					}																						\
 					fres_DebugDelete( pMemoryBlock, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName) );	\
 				}																							\
@@ -780,7 +780,7 @@ extern BOOL _FRes_bHasDestructor;
 					if( !_FRes_bHasDestructor ) {															\
 						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == pMemoryBlock), "FangAlign (No Destructor): Use 'fdelete_array()' instead of 'delete []'." ); \
 					} else {																				\
-						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u32)pMemoryBlock+16)), "FangAlign (Destructor): Use 'fdelete_array()' instead of 'delete []'." ); \
+						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u8 *)pMemoryBlock+16)), "FangAlign (Destructor): Use 'fdelete_array()' instead of 'delete []'." ); \
 					}																						\
 					fres_DebugDelete( pMemoryBlock, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName) );	\
 				}																							\
@@ -867,7 +867,7 @@ extern BOOL _FRes_bHasDestructor;
 					if( !_FRes_bHasDestructor ) {															\
 						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == pMemoryBlock), "FangAlign (No Destructor): Use 'fdelete_array()' instead of 'delete []'." ); \
 					} else {																				\
-						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u32)pMemoryBlock+16)), "FangAlign (Destructor): Use 'fdelete_array()' instead of 'delete []'." ); \
+						FASSERT_MSG( FRes_nDebugStackCount && (FRes_aDebugStack[FRes_nDebugStackCount-1].pMemBlock == (void *)((u8 *)pMemoryBlock+16)), "FangAlign (Destructor): Use 'fdelete_array()' instead of 'delete []'." ); \
 					}																						\
 					fres_DebugDelete( pMemoryBlock, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName) );	\
 				}																							\

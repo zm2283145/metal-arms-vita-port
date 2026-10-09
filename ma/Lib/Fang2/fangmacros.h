@@ -21,7 +21,7 @@
 #define _FANGMACROS_H_ 1
 
 // Returns the byte offset of the specified field from the start of the structure:
-#define FANG_OFFSETOF( StructureName, FieldName ) ( (u32)( &(((StructureName *)0)->FieldName) ) )
+#define FANG_OFFSETOF( StructureName, FieldName ) ( (u32)(size_t)( &(((StructureName *)0)->FieldName) ) )
 
 // Helper functions to stuff a f32 into a u32 argument (and other variations):
 #if FANG_PLATFORM_GC

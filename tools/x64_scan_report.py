@@ -25,13 +25,15 @@ def short(p):
 
 def main():
     full = '--full' in sys.argv
-    seen = {}
+    seen = {}; canon = {}
     for l in open(sys.argv[1], encoding='utf-8', errors='replace'):
         m = RX.match(l)
         if not m: continue
         code = m['code']
         if m['kind'] == 'warning' and code not in CODES: continue
-        key = (short(m['file']), int(m['line']), code)
+        f = short(m['file'])
+        f = canon.setdefault(f.lower(), f)   # same header reached via Ai/ AI/ ai/ includes
+        key = (f, int(m['line']), code)
         seen.setdefault(key, (m['kind'], m['msg']))
     errs = {k: v for k, v in seen.items() if v[0] == 'error'}
     warns = {k: v for k, v in seen.items() if v[0] == 'warning'}
