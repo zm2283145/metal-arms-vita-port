@@ -96,7 +96,7 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = FCLASS_BYTE_ALIGN };											\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
@@ -106,7 +106,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -115,7 +115,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName), pszFileName, nLineNum ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					FASSERT( !_FRes_bTestForDestructor );													\
 					_FRes_bTestForDestructor = TRUE;														\
@@ -126,7 +126,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, sizeof(size_t), #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -183,7 +183,7 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = 4 };															\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
@@ -193,7 +193,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -202,7 +202,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, sizeof(szClassName), pszFileName, nLineNum ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					FASSERT( !_FRes_bTestForDestructor );													\
 					_FRes_bTestForDestructor = TRUE;														\
@@ -213,7 +213,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -303,11 +303,11 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = FCLASS_BYTE_ALIGN };											\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new szClassName[2];																	\
@@ -334,11 +334,11 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = 4 };															\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
@@ -373,7 +373,7 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = FCLASS_BYTE_ALIGN };											\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
@@ -383,7 +383,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
 					if( !_FRes_bHasDestructor ) {															\
@@ -392,7 +392,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, pszFileName, nLineNum ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					FASSERT( !_FRes_bTestForDestructor );													\
 					_FRes_bTestForDestructor = TRUE;														\
@@ -403,7 +403,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -460,7 +460,7 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = 4 };															\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];													\
@@ -470,7 +470,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					_FRes_bTestForDestructor = TRUE;														\
 					new( NULL, 0, 0, 0, 0 ) szClassName[2];															\
 					if( !_FRes_bHasDestructor ) {															\
@@ -479,7 +479,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, #szClassName, 0, pszFileName, nLineNum ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					FASSERT_NOW_MSG( "Fang: Use 'fnew' instead of 'new'." );								\
 					FASSERT( !_FRes_bTestForDestructor );													\
 					_FRes_bTestForDestructor = TRUE;														\
@@ -490,7 +490,7 @@ extern BOOL _FRes_bHasDestructor;
 					return fres_DebugNewArrayWithDestructor( nBytesToAlloc, CLASS_BYTE_ALIGNMENT, 0, #szClassName, sizeof(szClassName), NULL, 0 ); \
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
+				void *operator new []( size_t nBytesToAlloc, cchar *pszFileName, int nLineNum, u32 nDummy1, u32 nDummy2, u32 nDummy3 ) { \
 					if( !_FRes_bTestForDestructor ) {														\
 						_FRes_bTestForDestructor = TRUE;													\
 						new( NULL, 0, 0, 0, 0 ) szClassName[2];												\
@@ -580,11 +580,11 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = FCLASS_BYTE_ALIGN };											\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
@@ -600,11 +600,11 @@ extern BOOL _FRes_bHasDestructor;
 																											\
 				enum { CLASS_BYTE_ALIGNMENT = 4 };															\
 																											\
-				void *operator new( unsigned int nBytesToAlloc ) {											\
+				void *operator new( size_t nBytesToAlloc ) {											\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
-				void *operator new []( unsigned int nBytesToAlloc ) {										\
+				void *operator new []( size_t nBytesToAlloc ) {										\
 					return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 				}																							\
 																											\
@@ -982,11 +982,11 @@ extern BOOL _FRes_bHasDestructor;
 																										\
 			enum { CLASS_BYTE_ALIGNMENT = FCLASS_BYTE_ALIGN };											\
 																										\
-			void *operator new( unsigned int nBytesToAlloc ) {											\
+			void *operator new( size_t nBytesToAlloc ) {											\
 				return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 			}																							\
 																										\
-			void *operator new []( unsigned int nBytesToAlloc ) {										\
+			void *operator new []( size_t nBytesToAlloc ) {										\
 				return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 			}																							\
 																										\
@@ -1002,11 +1002,11 @@ extern BOOL _FRes_bHasDestructor;
 																										\
 			enum { CLASS_BYTE_ALIGNMENT = 4 };															\
 																										\
-			void *operator new( unsigned int nBytesToAlloc ) {											\
+			void *operator new( size_t nBytesToAlloc ) {											\
 				return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 			}																							\
 																										\
-			void *operator new []( unsigned int nBytesToAlloc ) {										\
+			void *operator new []( size_t nBytesToAlloc ) {										\
 				return _fres_AlignedAlloc( nBytesToAlloc, CLASS_BYTE_ALIGNMENT );						\
 			}																							\
 																										\

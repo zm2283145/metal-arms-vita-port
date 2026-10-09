@@ -20,6 +20,18 @@
 #include "fang.h"
 #if !FANG_X86_ASM
 	#include <math.h>
+
+	// Portable "fistp m32": round to nearest-even (the engine never changes the FPU rounding
+	// mode), and return the x87 integer-indefinite value 0x80000000 for NaN or anything outside
+	// the signed 32-bit range, exactly as the x86 instruction does. lrintf() alone differs on
+	// out-of-range input between ARM (saturates) and x64 (64-bit long).
+	static FINLINE u32 _fmath_Fistp32( f32 fVal ) {
+		f32 fRounded = rintf( fVal );
+		if( !( fRounded >= -2147483648.0f && fRounded < 2147483648.0f ) ) {
+			return 0x80000000u;
+		}
+		return (u32)(s32)fRounded;
+	}
 #endif
 
 
@@ -230,7 +242,7 @@ FINLINE s32 fmath_FloatToS32( f32 fVal ) {
 		fistp nVal;					; Pop it off fp stack, convert it to an integer, and store it in nVal
 	}
 #else
-	nVal = (s32)lrintf( fVal );	// fistp: round with the current (nearest) FPU mode
+	nVal = (s32)_fmath_Fistp32( fVal );
 #endif
 
 	return nVal;
@@ -250,7 +262,9 @@ FINLINE u32 fmath_FloatToU32( f32 fVal ) {
 		fistp nVal;					; Pop it off fp stack, convert it to an integer, and store it in nVal
 	}
 #else
-	nVal = (u32)llrintf( fVal );
+	// Matches the original exactly: fistp stores a *signed* 32-bit integer, so values >= 2^31
+	// produce the x87 "integer indefinite" 0x80000000 rather than the unsigned value.
+	nVal = _fmath_Fistp32( fVal );
 #endif
 
 	return nVal;
