@@ -437,6 +437,16 @@ BOOL floop_InstallGameloop( FLoopInit_t *pFcnInit, FLoopMain_t *pFcnMain, FLoopT
 	floop_SetTargetFramesPerSec( fTargetFramesPerSec );
 	floop_SetBaseFramesPerSec( fBaseFramesPerSec );
 
+	// Port test aid: MA_PORT_FIXED_FPS=N advances the game exactly 1/N seconds per frame however long
+	// frames really take, so frame N shows the same moment on every build (screenshot comparisons).
+	{
+		char szFixed[16];
+		if( GetEnvironmentVariableA( "MA_PORT_FIXED_FPS", szFixed, sizeof(szFixed) ) > 0 && atof( szFixed ) > 0.0 ) {
+			floop_SetTargetFramesPerSec( (f32)atof( szFixed ) );
+			_bFixedLoopTimeMode = TRUE;
+		}
+	}
+
 	FLoop_nRealPreviousLoopTicks = 0;
 	FLoop_fRealPreviousLoopOOSecs = fTargetFramesPerSec;
 	FLoop_fRealPreviousLoopSecs = 1.0f / FLoop_fRealPreviousLoopOOSecs;

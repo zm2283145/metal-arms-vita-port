@@ -1,0 +1,50 @@
+// platform_osmesa.cpp - a headless POSIX platform backend that renders through the OpenGL device
+// into an off-screen OSMesa buffer (Mesa's software rasterizer). It is the Linux test vehicle for the
+// renderer: the same GL code the PS5 runs (where SDL draws through OSMesa too), with screenshots
+// (MA_PORT_SHOTS) to compare against the Windows build. No input devices, no audio device.
+#include "windows.h"
+#include "posix/win32_posix_platform.h"
+#include "posix/platform_posix.h"
+#include "posix/present_tools.h"
+#include "gl_platform.h"
+
+#include <GL/osmesa.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <vector>
+
+static OSMesaContext s_Ctx;
+static std::vector<unsigned char> s_Buf;
+static int s_nW, s_nH;
+
+static bool _MakeContext( int w, int h, bool )
+{
+	if( !s_Ctx )
+	{
+		s_Ctx = OSMesaCreateContextExt( OSMESA_RGBA, 24, 8, 0, nullptr );
+		if( !s_Ctx ) return false;
+	}
+	s_nW = w; s_nH = h;
+	s_Buf.assign( (size_t)w * h * 4, 0 );
+	return OSMesaMakeCurrent( s_Ctx, s_Buf.data(), 0x1401 /* GL_UNSIGNED_BYTE */, w, h ) != 0;
+}
+static void *_GetProc( const char *psz ) { return (void *)OSMesaGetProcAddress( psz ); }
+static void _GetDrawableSize( int *w, int *h ) { *w = s_nW; *h = s_nH; }
+static void _Swap( void ) {}
+
+static const PortGLPlatform s_Platform = { "POSIX OpenGL (OSMesa)", false, _MakeContext, _GetProc, _GetDrawableSize, _Swap };
+
+void posix_PlatformInit( void )
+{
+	int w = 1280, h = 960;
+	if( const char *psz = getenv( "MA_PORT_DISPLAY" ) ) sscanf( psz, "%dx%d", &w, &h );
+	port_PosixSetDisplaySize( w, h );
+	port_PosixInstallPresentTools();
+	port_GLInstall( &s_Platform );
+}
+void posix_PlatformShutdown( void ) {}
+void port_PosixPumpEvents( void ) {}
+void port_PosixWarpMouse( int, int ) {}
+bool port_PosixGetPadState( DWORD, XINPUT_STATE * ) { return false; }
+void port_PosixCaptureMouse( bool ) {}
+void port_PosixShowCursor( bool ) {}

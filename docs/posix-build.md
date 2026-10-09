@@ -1,15 +1,22 @@
-# POSIX build (Linux test build and PS5; Vita next)
+# POSIX build (Linux and PS5; Vita next)
 
-The same engine and game as the Windows build, compiled with clang for 64-bit POSIX targets. The Linux
-x86-64 build is headless (no window, no GPU, no sound device) and is the test vehicle for the consoles:
-it has the PS5 toolchain's data model (LP64: 8-byte `long`; 4-byte `wchar_t` unless `-fshort-wchar`),
-the same compiler family, and the same "strategy A" memory model, and it can be debugged with gdb and
-sanitizers.
+The same engine and game as the Windows build, compiled with clang for 64-bit POSIX targets. It has the
+PS5 toolchain's data model (LP64: 8-byte `long`; 4-byte `wchar_t` unless `-fshort-wchar`), the same
+compiler family and the same "strategy A" memory model, and Linux can debug it with gdb and sanitizers.
+
+Three executables differ only in their platform backend:
+
+| Executable | Backend | Use |
+|---|---|---|
+| `ma_port` | `port/posix/platform_null.cpp` | headless: no window, GPU or sound device; sweeps and log comparisons |
+| `ma_port_sdl` | `port/sdl/platform_sdl.cpp` | the playable build: SDL2 window, OpenGL, keyboard / mouse / controllers, sound (Linux, PS5) |
+| `ma_port_osmesa` | `port/gl/platform_osmesa.cpp` | renders off-screen with Mesa's OSMesa: renderer tests and screenshots without a display (Linux) |
 
 ## Build
 
 Needs clang, CMake and Ninja, plus the shader headers the Windows build generates
-(`build-base/shaders`; the assembler behind `tools/build_shaders.py` is Windows-only):
+(`build-base/shaders`; the assembler behind `tools/build_shaders.py` is Windows-only). `ma_port_sdl`
+is built when CMake finds SDL2 (`libsdl2-dev`), `ma_port_osmesa` when it finds OSMesa (`libosmesa6-dev`):
 
     cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DMA_SHADER_HEADERS=<build-base/shaders>
@@ -19,12 +26,17 @@ Needs clang, CMake and Ninja, plus the shader headers the Windows build generate
 
 The command line is the Windows one (`port/main_win.cpp`):
 
+    build-linux/ma_port_sdl -data gamedata/files
     build-linux/ma_port -data gamedata/files -no-audio -world-only we01multi01
-    build-linux/ma_port -data gamedata/files -no-audio -mission wecdsneak01
+    build-linux/ma_port_osmesa -data gamedata/files -no-audio -res 640x480 -mission wecdsneak01 -shots shots -shot-every 120
 
 Test switches: `MA_PORT_ASSERTS=log` (never stop on an assertion), `MA_PORT_VOCAB_CHECK=1`,
-`MA_PORT_FRAME_LOG=N` (a line every N presented frames), `MA_PORT_DISPLAY=WxH` (the fake desktop),
-`MA_PORT_THREAD_LOG=1` (thread creation).
+`MA_PORT_FRAME_LOG=N` (a line every N presented frames), `MA_PORT_DISPLAY=WxH` (the headless desktop),
+`MA_PORT_THREAD_LOG=1` (thread creation), `-exit-after S` (end the run after S seconds),
+`MA_PORT_FIXED_FPS=N` (every frame advances the game exactly 1/N s, on every build including Windows:
+frame N is then the same moment everywhere, for screenshot comparisons), `MA_PORT_D3D_CENSUS=N` (write
+every distinct render state, format and draw configuration the engine uses to `d3d_census.txt` every
+N frames), `MA_PORT_GL_TRACE=1` (report OpenGL errors), `MA_PORT_VSYNC=0` (SDL build: no vsync).
 
 ## How it is put together
 
@@ -37,10 +49,35 @@ layer (`port/compat`). Underneath, `port/posix` supplies what Windows supplied:
 | C runtime names | `include/posix_prefix.h`, `crt_posix.cpp` | forced include; `_stricmp`, MSVC `_snprintf` semantics, 16-bit `wcs*` and a printf that formats 16-bit `%ls` / `%s` |
 | Win32 subset | `win32_posix.cpp` | files (paths with `\\` and any case are resolved), overlapped / `ReadFileEx` reads with per-thread completion queues, events, semaphores, mutexes, threads, ini files, fake windows with message queues |
 | DirectSound | `dsound_soft.cpp` | software mixer (volume, pan, frequency, looping, head-relative 3D); real-time play cursors with or without an output device |
-| Direct3D 9 | `d3d9_null.cpp` (+ generated `d3d9_null_base.h`) | headless device: resources are memory, state is recorded, draws do nothing |
+| Direct3D 9 core | `d3d9_state.h`, `d3d9_null.cpp` (+ generated `d3d9_null_base.h`) | resources in memory with versions, all state with Direct3D 9's defaults; the headless device draws nothing |
+| Direct3D 9 on OpenGL | `port/gl/d3d9_gl.cpp`, `sm1_glsl.cpp`, `gl_api.cpp` | see below |
 | Memory | `port/portable/low_arena.cpp`, `lowmem_posix.cpp` | the image is linked non-PIE (low), every malloc/new comes from the low arena, every thread (including the main one) runs on an arena stack |
-| Platform backend | `platform_null.cpp` | headless: no events, no pads, no audio sink |
+| Platform backends | `platform_null.cpp`, `port/sdl/platform_sdl.cpp`, `port/gl/platform_osmesa.cpp` | see the table above; SDL feeds Win32 key / mouse messages, raw mouse motion (WM_INPUT, for mouse look), XInput pads and the audio device |
 | Entry point | `main_posix.cpp` | the Windows boot sequence and command line; signal-safe log, backtraces on crashes |
+
+### The OpenGL device
+
+`port/gl/d3d9_gl.cpp` is a Direct3D 9 device on OpenGL 2.1 + framebuffer objects (the feature set of
+OpenGL ES 2.0, so the Vita can follow). It builds on the shared core: resources stay in memory and are
+mirrored into GL objects when a draw needs them (textures and buffers by version, buffers by dirty
+range), and render targets live in GL (locks read them back).
+
+- Every render target, the back buffer included, is a texture drawn into through a framebuffer object
+  in D3D's row order (row 0 = top). Each vertex program ends by flipping y, mapping D3D's 0..1 depth
+  to GL's -1..1 and applying D3D9's half-pixel offset; Present draws the back buffer into the window,
+  letterboxed, the right way up.
+- Shaders: `sm1_glsl.cpp` translates the game's vs_1_1 / ps_1_1 bytecode (all 123 shaders, including
+  texbem, texm3x2 / texm3x3 and co-issue) to GLSL that compiles as GLSL 1.20 and GLSL ES 1.00.
+- Fixed function is generated from the texture stage state (every D3DTOP except bump mapping and
+  premodulate), with texture coordinate generation and texture matrices; the game uses it only for 2D
+  and a few effects (`MA_PORT_D3D_CENSUS` shows exactly what it uses: no fog, stencil or fixed-function
+  lighting).
+- Alpha test runs in the pixel program (OpenGL ES has none); D3DCOLOR vertex data stays BGRA and the
+  vertex program swizzles it; textures are uploaded as RGBA8 (RGB565 as is), bump formats with a bias
+  the pixel program removes, DXT decompressed on upload.
+
+Against the Windows build at a fixed frame rate the images match (same geometry, lighting and HUD;
+the remaining differences are animation timing).
 
 Source changes this needed in shared code (all neutral for Windows): exact-case `#include`s
 (`tools/fix_include_case.py`), `= 0` pure virtuals, `template<>` on explicit specializations,
@@ -60,7 +97,13 @@ links without pthread/libm/libdl.
     cmake -S . -B build-ps5 -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
           -DCMAKE_TOOLCHAIN_FILE=$PS5_PAYLOAD_SDK/toolchain/prospero.cmake -DMA_SHADER_HEADERS=<build-base/shaders>
     ninja -C build-ps5
-    $PS5_PAYLOAD_SDK/bin/llvm-strip -o ma_port.elf build-ps5/ma_port
+    $PS5_PAYLOAD_SDK/bin/llvm-strip -o ma_port.elf build-ps5/ma_port_sdl      # or ma_port (headless)
+
+`ma_port_sdl` needs the SDK's homebrew sysroot with the ps5-payload-dev SDL port (`libSDL2.a`): the
+`ps5-payload-dev.tar.gz` release of ps5-payload-dev/pacbrew-repo is a complete SDK with it. Its
+OpenGL is Mesa's OSMesa (llvmpipe, on the CPU), which SDL loads at run time: copy that release's
+`target/user/homebrew/lib/libOSMesa.so.8.0.0` to `/user/homebrew/lib/libOSMesa.so.8` on the console
+(`ma_put.py` can). Pads (DualSense), sound and video out come through SDL.
 
 Running it (`tools/ps5/README.md` has the details): the ELF loader would put the 30 MB image high,
 so `tools/ps5/ma_run.c` loads `/data/metalarms/ma_port.elf` at 0x10000000 (relocations applied) and
@@ -84,5 +127,8 @@ logged rather than prompted. `tools/ps5/ma_put.c` / `ma_put.py` copy files to th
   so that is not understood yet. The PS5 run exposed an original bug in level.cpp's music code: a failed music stream start
   stored its volume at index -1, 4 bytes in front of the stream table. On the PS5 that is level.cpp's
   system flag (every frame then asserted); elsewhere it hit padding. The store now comes after the check.
-- Next: an SDL2 backend (window, input, audio sink) and the OpenGL device under the D3D9 interface
-  (on the PS5: video out, pads and audio through the console's libraries).
+- Rendering: the OpenGL device draws every level, the menus and multiplayer like the Windows build
+  (Mesa llvmpipe on Linux; checked against Windows screenshots at a fixed frame rate). The SDL2 build
+  runs in a Linux window with sound, keyboard, mouse look and controllers.
+- Next: the SDL build on the PS5 (OSMesa: Mesa on the CPU, so speed is the open question; the console's
+  own GL, libSceGLSlimVSH, would be the faster route if homebrew can use it), then the Vita.

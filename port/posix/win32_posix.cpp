@@ -1252,10 +1252,16 @@ extern "C" LRESULT DispatchMessageA( const MSG *p ) { return p->hwnd ? SendMessa
 extern "C" HCURSOR LoadCursorA( HINSTANCE, LPCSTR ) { return (HCURSOR)(uintptr_t)1; }
 extern "C" HICON LoadIconA( HINSTANCE, LPCSTR ) { return (HICON)(uintptr_t)1; }
 extern "C" HCURSOR SetCursor( HCURSOR h ) { return h; }
-extern "C" int ShowCursor( BOOL b ) { return b ? 0 : -1; }
+extern "C" int ShowCursor( BOOL b )
+{
+	static int s_nCount = 0;		// Win32's display counter: the cursor shows while it is >= 0
+	s_nCount += b ? 1 : -1;
+	port_PosixShowCursor( s_nCount >= 0 );
+	return s_nCount;
+}
 extern "C" BOOL GetCursorPos( LPPOINT p ) { std::lock_guard<std::mutex> g( g_WinLock ); *p = g_ptCursor; return TRUE; }
 extern "C" BOOL SetCursorPos( int x, int y ) { port_PosixSetCursorPos( x, y ); port_PosixWarpMouse( x, y ); return TRUE; }
-extern "C" BOOL ClipCursor( const RECT * ) { return TRUE; }
+extern "C" BOOL ClipCursor( const RECT *p ) { port_PosixCaptureMouse( p != nullptr ); return TRUE; }
 extern "C" HWND SetCapture( HWND h ) { HWND o = g_hCapture; g_hCapture = h; return o; }
 extern "C" BOOL ReleaseCapture( void ) { g_hCapture = NULL; return TRUE; }
 extern "C" HICON CreateIconIndirect( PICONINFO ) { return (HICON)(uintptr_t)1; }
@@ -1291,8 +1297,43 @@ extern "C" int GetDIBits( HDC, HBITMAP, UINT, UINT, LPVOID, BITMAPINFO *, UINT )
 // ---------------------------------------------------------------------------------------------
 extern "C" SHORT GetAsyncKeyState( int n ) { return ( n >= 0 && n < 256 && g_abKeys[n] ) ? (SHORT)0x8000 : 0; }
 extern "C" SHORT GetKeyState( int n ) { return GetAsyncKeyState( n ); }
-extern "C" BOOL RegisterRawInputDevices( const RAWINPUTDEVICE *, UINT, UINT ) { t_nLastError = 50; return FALSE; }	// ERROR_NOT_SUPPORTED
-extern "C" UINT GetRawInputData( HRAWINPUT, UINT, LPVOID, UINT *pn, UINT ) { if( pn ) *pn = 0; return (UINT)-1; }
+// Raw mouse packets from the backend: a ring the WM_INPUT handles index into.
+static std::atomic<bool> g_bRawMouse{ false };
+static RAWMOUSE g_aRawRing[256];
+static std::atomic<unsigned> g_nRawNext{ 0 };
+void port_PosixEnableRawMouse( bool bEnable ) { g_bRawMouse = bEnable; }
+LPARAM port_PosixPushRawMouse( LONG nDX, LONG nDY, USHORT nButtonFlags, SHORT nWheel )
+{
+	const unsigned n = g_nRawNext++;
+	RAWMOUSE &m = g_aRawRing[n & 255];
+	memset( &m, 0, sizeof(m) );
+	m.usFlags = MOUSE_MOVE_RELATIVE;
+	m.usButtonFlags = nButtonFlags;
+	m.usButtonData = (USHORT)nWheel;
+	m.lLastX = nDX; m.lLastY = nDY;
+	return (LPARAM)( n + 1 );
+}
+extern "C" BOOL RegisterRawInputDevices( const RAWINPUTDEVICE *, UINT, UINT )
+{
+	if( g_bRawMouse ) return TRUE;
+	t_nLastError = 50;	// ERROR_NOT_SUPPORTED
+	return FALSE;
+}
+extern "C" UINT GetRawInputData( HRAWINPUT h, UINT nCmd, LPVOID pData, UINT *pn, UINT nHeader )
+{
+	const unsigned n = (unsigned)(uintptr_t)h;
+	if( !n || nCmd != RID_INPUT || !pn || g_nRawNext - n >= 256 ) { if( pn ) *pn = 0; return (UINT)-1; }	// stale packet
+	const UINT nSize = (UINT)sizeof(RAWINPUT);
+	if( !pData ) { *pn = nSize; return 0; }
+	if( *pn < nSize ) return (UINT)-1;
+	RAWINPUT *p = (RAWINPUT *)pData;
+	memset( p, 0, nSize );
+	p->header.dwType = RIM_TYPEMOUSE;
+	p->header.dwSize = nSize;
+	p->data.mouse = g_aRawRing[( n - 1 ) & 255];
+	(void)nHeader;
+	return nSize;
+}
 
 // XInput: "loading" any xinput DLL yields a built-in module backed by the platform's controllers.
 static DWORD WINAPI _XInputGetState( DWORD nIndex, XINPUT_STATE *p )

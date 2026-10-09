@@ -20,9 +20,16 @@ Build `ma_port.elf` as in `docs/posix-build.md`, then build the two helpers:
    0x10000000 and calls it; the game's output comes back on the loader socket and the log is written
    to `/data/metalarms/ma_port.log`.
 
-`ps5_sweep.py <ps5-ip> [--world|--mission|--level] [--coop N] [levels]` repeats steps 2-3 for every
-level (with ma_put still listening) and writes `build-logs/ps5/sweep/summary-<mode>.txt`, comparing
-assertions with the Windows x64 sweep logs from `tools/run_level_sweep.py`.
+`ps5_sweep.py <ps5-ip> [--world|--mission|--level] [--coop N] [--env NAME=VALUE]... [--tag T] [levels]`
+repeats steps 2-3 for every level (with ma_put still listening) and writes
+`build-logs/ps5/sweep/summary-<mode>.txt`, comparing assertions with the Windows x64 sweep logs from
+`tools/run_level_sweep.py`.
+
+The playable build (`ma_port_sdl`, see `docs/posix-build.md`) also needs Mesa's OSMesa on the console:
+
+    python3 ma_put.py <ps5-ip> <sdk>/target/user/homebrew/lib/libOSMesa.so.8.0.0 /user/homebrew/lib/libOSMesa.so.8
+
+(ma_put accepts paths under `/data/` and `/user/homebrew/`.)
 
 ## Memory probes
 

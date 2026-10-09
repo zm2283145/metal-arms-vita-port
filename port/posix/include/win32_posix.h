@@ -358,6 +358,17 @@ typedef struct _MEMORYSTATUS_PORT {
 #define WM_QUIT				0x0012
 #define WM_ERASEBKGND		0x0014
 #define WM_ACTIVATEAPP		0x001C
+#define WA_INACTIVE			0
+#define WA_ACTIVE			1
+#define MK_LBUTTON			0x0001
+#define MK_RBUTTON			0x0002
+#define MK_SHIFT			0x0004
+#define MK_CONTROL			0x0008
+#define MK_MBUTTON			0x0010
+#ifndef MAKELPARAM
+	#define MAKELPARAM(l, h)	((LPARAM)(DWORD)MAKELONG(l, h))
+	#define MAKEWPARAM(l, h)	((WPARAM)(DWORD)MAKELONG(l, h))
+#endif
 #define WM_SETCURSOR		0x0020
 #define WM_GETMINMAXINFO	0x0024
 #define WM_NCHITTEST		0x0084
@@ -520,8 +531,9 @@ UINT    GetSystemDirectoryA( LPSTR pszBuf, UINT nSize );
 #define VK_RMENU		0xA5
 #define VK_OEM_3		0xC0
 
-// Raw input: never available on POSIX (RegisterRawInputDevices fails), so pc_input.cpp falls back
-// to WM_MOUSEMOVE deltas, which the platform layer sends.
+// Raw input: available when the platform backend supplies relative mouse motion (SDL2); the backend
+// queues each packet (port_PosixPushRawMouse) and posts WM_INPUT with its handle. The headless
+// backend has none: RegisterRawInputDevices fails and pc_input.cpp uses the keyboard to look around.
 DECLARE_HANDLE(HRAWINPUT);
 typedef struct tagRAWINPUTDEVICE { USHORT usUsagePage, usUsage; DWORD dwFlags; HWND hwndTarget; } RAWINPUTDEVICE, *PRAWINPUTDEVICE;
 typedef struct tagRAWINPUTHEADER { DWORD dwType, dwSize; HANDLE hDevice; WPARAM wParam; } RAWINPUTHEADER;

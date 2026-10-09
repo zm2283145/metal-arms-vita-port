@@ -79,28 +79,69 @@ add_library(ma_game STATIC ${MA_GAME_SOURCES} port/coop_regression.cpp port/pc_c
 ma_posix_settings(ma_game)
 target_link_libraries(ma_game PUBLIC fang2)
 
-# The POSIX platform layer.
+# The POSIX platform layer (the platform backend is linked per executable below).
 add_library(ma_posix STATIC
     port/posix/win32_posix.cpp port/posix/crt_posix.cpp port/posix/lowmem_posix.cpp port/posix/dsound_soft.cpp
-    port/posix/d3d9_null.cpp port/posix/platform_null.cpp)
+    port/posix/d3d9_null.cpp port/posix/present_tools.cpp port/posix/discord_null.cpp)
 ma_posix_settings(ma_posix)
 target_compile_options(ma_posix PRIVATE -Wall -Wno-unused-parameter -Wno-everything)
 
-add_executable(ma_port port/posix/main_posix.cpp port/screenshot_port.cpp)
-ma_posix_settings(ma_port)
+# The OpenGL device under the Direct3D 9 interface (shared by the GL backends).
+add_library(ma_gl STATIC port/gl/d3d9_gl.cpp port/gl/sm1_glsl.cpp port/gl/gl_api.cpp)
+ma_posix_settings(ma_gl)
+
+# ma_posix_executable(<name> <backend sources> [LIBS <libraries>]): the game with one platform backend.
+function(ma_posix_executable name)
+    cmake_parse_arguments(ARG "" "" "LIBS" ${ARGN})
+    add_executable(${name} port/posix/main_posix.cpp port/screenshot_port.cpp ${ARG_UNPARSED_ARGUMENTS})
+    ma_posix_settings(${name})
+    if(PS5)
+        # ps5-payload-sdk: a position-independent payload that tools/ps5/ma_run.c loads at
+        # 0x10000000 (the low arena sits at 0x40000000).
+        target_link_libraries(${name} PRIVATE
+            -Wl,--start-group ma_game fang2 smallamx ma_posix ma_gl -Wl,--end-group ${ARG_LIBS})
+    else()
+        find_package(Threads REQUIRED)
+        target_link_libraries(${name} PRIVATE
+            -Wl,--start-group ma_game fang2 smallamx ma_posix ma_gl -Wl,--end-group
+            ${ARG_LIBS} Threads::Threads ${CMAKE_DL_LIBS} m)
+    endif()
+    # Strategy A, as on the PS5: the image is linked at a fixed low address (non-PIE), every malloc /
+    # new goes to the low arena (port/posix/lowmem_posix.cpp), and the engine's threads run on stacks
+    # from the arena (win32_posix.cpp CreateThread, main_posix.cpp), so every pointer fits in 32 bits.
+    # (Libraries loaded at run time - the GL driver, SDL - keep the system allocator: the engine
+    # never stores their pointers in 32-bit fields.)
+    target_link_options(${name} PRIVATE $<$<NOT:$<BOOL:${PS5}>>:-no-pie>
+        -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=memalign,--wrap=posix_memalign,--wrap=aligned_alloc,--wrap=malloc_usable_size)
+endfunction()
+
+# Headless (no window, no GPU, no sound): the test build and the PS5's first target.
+ma_posix_executable(ma_port port/posix/platform_null.cpp)
+
+# SDL2 (window, OpenGL, input, controllers, audio): the playable build. On the PS5 it links the
+# ps5-payload-dev SDL port (static) from the SDK's homebrew sysroot; its OpenGL is OSMesa, which the
+# console loads at run time from /user/homebrew/lib/libOSMesa.so.8.
 if(PS5)
-    # ps5-payload-sdk: a position-independent payload that tools/ps5/ma_run.c loads at
-    # 0x10000000 (the low arena sits at 0x40000000).
-    target_link_libraries(ma_port PRIVATE
-        -Wl,--start-group ma_game fang2 smallamx ma_posix -Wl,--end-group)
+    set(_HB ${PS5_PAYLOAD_SDK}/target/user/homebrew)
+    if(EXISTS ${_HB}/lib/libSDL2.a)
+        ma_posix_executable(ma_port_sdl port/sdl/platform_sdl.cpp
+            LIBS ${_HB}/lib/libSDL2.a ${_HB}/lib/libsamplerate.a ${_HB}/lib/libiconv.a
+                 -lSceSystemService -lSceUserService -lScePad -lSceAudioOut -lSceVideoOut -lSceKeyboard -lSceImeDialog)
+        target_include_directories(ma_port_sdl PRIVATE ${_HB}/include/SDL2)
+        target_compile_definitions(ma_port_sdl PRIVATE MA_PORT_SDL)
+    endif()
 else()
-    find_package(Threads REQUIRED)
-    target_link_libraries(ma_port PRIVATE
-        -Wl,--start-group ma_game fang2 smallamx ma_posix -Wl,--end-group
-        Threads::Threads ${CMAKE_DL_LIBS} m)
+    find_package(SDL2 QUIET)
+    if(SDL2_FOUND)
+        ma_posix_executable(ma_port_sdl port/sdl/platform_sdl.cpp LIBS SDL2::SDL2)
+        target_compile_definitions(ma_port_sdl PRIVATE MA_PORT_SDL)
+    endif()
 endif()
-# Strategy A, as on the PS5: the image is linked at a fixed low address (non-PIE), every malloc /
-# new goes to the low arena (port/posix/lowmem_posix.cpp), and the engine's threads run on stacks
-# from the arena (win32_posix.cpp CreateThread, main_posix.cpp), so every pointer fits in 32 bits.
-target_link_options(ma_port PRIVATE $<$<NOT:$<BOOL:${PS5}>>:-no-pie>
-    -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=memalign,--wrap=posix_memalign,--wrap=aligned_alloc,--wrap=malloc_usable_size)
+
+# Off-screen OpenGL through OSMesa: renderer tests with screenshots (Linux).
+if(NOT PS5)
+    find_library(OSMESA_LIBRARY OSMesa)
+    if(OSMESA_LIBRARY)
+        ma_posix_executable(ma_port_osmesa port/gl/platform_osmesa.cpp LIBS ${OSMESA_LIBRARY})
+    endif()
+endif()

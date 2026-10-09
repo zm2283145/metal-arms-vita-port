@@ -5,8 +5,10 @@
 //                                                              replies "OK <bytes>\n" or "ERR <reason>\n"
 //   "MKDIR <path>\n"                                         -> "OK\n"
 //   "QUIT\n"                                                 -> replies "BYE\n" and exits the payload
-// Paths must be under /data/. tools/ps5/ma_put.py is the PC side.
+// Paths must be under /data/ or /user/homebrew/ (shared libraries the payloads load, such as
+// libOSMesa.so.8). tools/ps5/ma_put.py is the PC side.
 #include <errno.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -17,6 +19,12 @@
 #include <unistd.h>
 
 #define PORT 9045
+
+static int _PathAllowed( const char *p )
+{
+	if( strstr( p, "/../" ) ) return 0;
+	return !strncmp( p, "/data/", 6 ) || !strncmp( p, "/user/homebrew/", 15 );
+}
 
 static int _ReadLine( int fd, char *buf, int max )
 {
@@ -50,11 +58,15 @@ static int _Serve( int c )
 	while( _ReadLine( c, line, sizeof(line) ) >= 0 )
 	{
 		if( !strcmp( line, "QUIT" ) ) { _Reply( c, "BYE\n" ); return 1; }
-		if( !strncmp( line, "MKDIR ", 6 ) ) { _MkDirs( line + 6 ); mkdir( line + 6, 0777 ); _Reply( c, "OK\n" ); continue; }
+		if( !strncmp( line, "MKDIR ", 6 ) )
+		{
+			if( !_PathAllowed( line + 6 ) ) { _Reply( c, "ERR path must be under /data/ or /user/homebrew/\n" ); continue; }
+			_MkDirs( line + 6 ); mkdir( line + 6, 0777 ); _Reply( c, "OK\n" ); continue;
+		}
 		long long size = 0;
 		char path[1024];
 		if( sscanf( line, "PUT %lld %1023[^\n]", &size, path ) != 2 ) { _Reply( c, "ERR syntax\n" ); return 0; }
-		if( strncmp( path, "/data/", 6 ) ) { _Reply( c, "ERR path must be under /data/\n" ); return 0; }
+		if( !_PathAllowed( path ) ) { _Reply( c, "ERR path must be under /data/ or /user/homebrew/\n" ); return 0; }
 		_MkDirs( path );
 		char tmp[1100];
 		snprintf( tmp, sizeof(tmp), "%s.part", path );
@@ -84,6 +96,8 @@ static int _Serve( int c )
 
 int main( void )
 {
+	// Its stdout is the ELF loader's socket, which the sender may close: keep running regardless.
+	signal( SIGPIPE, SIG_IGN );
 	int s = socket( AF_INET, SOCK_STREAM, 0 );
 	int one = 1;
 	setsockopt( s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one) );

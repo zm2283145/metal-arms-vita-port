@@ -257,7 +257,11 @@ static void _WriteBackBufferShot( IDirect3DDevice9 *pDev )
 		if( SUCCEEDED( pCopy->LockRect( &Lock, NULL, D3DLOCK_READONLY ) ) )
 		{
 			char szPath[MAX_PATH + 32];
+			#if defined(_WIN32)
 			_snprintf( szPath, sizeof(szPath) - 1, "%s\\shot_%03u.bmp", s_szDir, s_nShot++ );
+#else
+			_snprintf( szPath, sizeof(szPath) - 1, "%s/shot_%03u.bmp", s_szDir, s_nShot++ );		// fopen does not resolve '\\'
+#endif
 			szPath[sizeof(szPath) - 1] = 0;
 			FILE *pFile = fopen( szPath, "wb" );
 			if( pFile )
