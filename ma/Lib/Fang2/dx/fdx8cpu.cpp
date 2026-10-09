@@ -20,6 +20,10 @@
 #include "fang.h"
 #include "fcpu.h"
 
+#if !FANG_X86_ASM
+	#include "portable/platform_clock.h"
+#endif
+
 #if FANG_PLATFORM_WIN
 #include <windows.h>
 #endif
@@ -169,6 +173,9 @@ static BOOL _Install_Intel( void ) {
 
 	#if FANG_PLATFORM_XB
 		FCpu_IntelInfo.fCyclesPerSecond_RDTSC = 733333333.333333333333333f;
+	#elif !FANG_X86_ASM
+		// Portable build: dx/fdx8timer.cpp reads the platform clock in place of RDTSC.
+		FCpu_IntelInfo.fCyclesPerSecond_RDTSC = (float)fplat_ClockFrequency();
 	#else
 		FCpu_IntelInfo.fCyclesPerSecond_RDTSC = _MeasureFreqRDTSC();
 	#endif
@@ -176,6 +183,22 @@ static BOOL _Install_Intel( void ) {
 	return TRUE;
 }
 
+#if !FANG_X86_ASM
+// Portable build (ARM/x64 consoles, or _FANGDEF_NO_ASM on Windows): there is no CPUID to
+// query. Report the features the engine requires (it refuses to start without a time stamp
+// counter and checks the SIMD flags in gameloop.cpp); the math they guard is plain C here.
+static void _GetIntelInfo( void ) {
+	fang_MemZero( &FCpu_IntelInfo, sizeof(FCpu_Intel_Info_t) );
+
+	FCpu_IntelInfo.nCpuCode = FCPU_INTEL_CPUCODE_UNKNOWN;
+	FCpu_IntelInfo.bSupports_CPUID = TRUE;
+	FCpu_IntelInfo.CPUID.nMaxCPUIDInputValue = 1;
+	FCpu_IntelInfo.CPUID.CPUID1.bTimeStampCounter = TRUE;
+	FCpu_IntelInfo.CPUID.CPUID1.bMMXTechnology = TRUE;
+	FCpu_IntelInfo.CPUID.CPUID1.bSIMDTechnology = TRUE;
+	FCpu_IntelInfo.bSIMDSupportedByOS = TRUE;
+}
+#else
 static void _GetIntelInfo( void ) {
 	u32 i, nIterations;
 	_CpuidInfo_t Cpuid;
@@ -334,6 +357,8 @@ static void _GetIntelInfo( void ) {
 	}
 }
 
+#endif	// FANG_X86_ASM
+
 static void _RegisterCacheInfoReg( u32 nRegister, BOOL bSkipLowByte ) {
 	if( !(nRegister & 0x80000000) ) {
 		if( !bSkipLowByte ) {
@@ -416,6 +441,7 @@ static void _RegisterCacheInfoByte( u8 nByte ) {
 }
 
 
+#if FANG_X86_ASM
 static void _CPUID( u32 nInputEAX, _CpuidInfo_t *pCpuidInfo ) {
 	u32 nEAX, nEBX, nECX, nEDX;
 
@@ -730,3 +756,4 @@ static float _MeasureFreqRDTSC( void ) {
 
 	return 1000000.0f * (float)nTotalCycles / (float)nTotalTicks;
 }
+#endif	// FANG_X86_ASM

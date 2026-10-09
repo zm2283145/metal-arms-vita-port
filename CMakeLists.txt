@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
-project(metal_arms_port C CXX ASM_MASM)
+project(metal_arms_port C CXX)
+
+# MA_NO_ASM builds the engine without any x86 inline asm or MASM (FANG_X86_ASM = 0),
+# using the portable C/C++ paths the console ports (Vita: ARM, PS5: x64) need. On a
+# Win32 build it is a test mode: same game, portable math/timer code. (Console-port branch.)
+option(MA_NO_ASM "Build without x86 inline asm / MASM (portable code paths)" OFF)
+if(NOT MA_NO_ASM)
+    enable_language(ASM_MASM)
+endif()
 
 # The original code base relies on 32-bit pointers (data-file fixups, inline
 # x86 asm, Bink x86 import lib), so this is x86-only for now.
@@ -21,6 +29,10 @@ set(MA_SHADER_DIR ${CMAKE_BINARY_DIR}/shaders)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 include(cmake/sources_fang2.cmake)
 include(cmake/sources_ma.cmake)
+if(MA_NO_ASM)
+    # fdx8collasm.asm has no callers anywhere in the engine or game; portable builds drop it.
+    list(FILTER FANG2_SOURCES EXCLUDE REGEX "\\.asm$")
+endif()
 
 # ---------------------------------------------------------------------------
 # Common flags. The original project used: conformant for-scope, no C++
@@ -33,6 +45,7 @@ function(ma_common_settings tgt)
         _FANGDEF_PLATFORM_WIN
         _FANGDEF_ENABLE_DEV_FEATURES
         $<$<BOOL:${MA_GC_DATA_LAYOUT}>:_FANGDEF_WINGC>
+        $<$<BOOL:${MA_NO_ASM}>:_FANGDEF_NO_ASM>
         $<$<CONFIG:Debug>:_DEBUG>
         $<$<CONFIG:Release>:NDEBUG _FANGDEF_TEST_BUILD>
     )
@@ -123,3 +136,16 @@ add_custom_command(TARGET ma_port POST_BUILD
 add_executable(ma_input_tests EXCLUDE_FROM_ALL tools/test_pc_input.cpp port/pc_input.cpp)
 ma_common_settings(ma_input_tests)
 target_link_libraries(ma_input_tests PRIVATE user32)
+
+# ---------------------------------------------------------------------------
+# Console-port branch: equivalence check for the portable (MA_NO_ASM) math paths.
+# Build in a normal and a MA_NO_ASM tree, run both, compare with
+# tools/compare_portable_math.py. Not part of ALL.
+# ---------------------------------------------------------------------------
+add_executable(portable_math_test EXCLUDE_FROM_ALL tools/test_portable_math.cpp)
+ma_common_settings(portable_math_test)
+target_link_options(portable_math_test PRIVATE /SUBSYSTEM:CONSOLE)
+target_link_libraries(portable_math_test PRIVATE fang2 smallamx
+    ${MA_ROOT}/Lib/Bink/binkw32.lib
+    d3d9 dinput8 dxguid dsound winmm ws2_32 msacm32
+    user32 gdi32 advapi32 ole32 shell32 comdlg32 dbghelp)

@@ -301,6 +301,15 @@
 	#define FANG_WINGC 0
 #endif
 
+// FANG_X86_ASM: TRUE when the MSVC x86 inline-asm and MASM paths are compiled.
+// Portable builds (ARM/Vita, x64/PS5, or _FANGDEF_NO_ASM on Windows for testing)
+// use the plain C/C++ equivalents instead. (Console-port branch.)
+#if defined(_M_IX86) && defined(_MSC_VER) && !defined(_FANGDEF_NO_ASM)
+	#define FANG_X86_ASM 1
+#else
+	#define FANG_X86_ASM 0
+#endif
+
 // SET THIS TO TRUE TO ENABLE DEVELOPMENT FEATURES THAT SHOULD NOT BE INCLUDED IN THE FINAL RETAIL GAME
 // SET TO FALSE WHEN COMPILING A RETAIL BUILD OF THE GAME
 #if defined( _FANGDEF_ENABLE_DEV_FEATURES )

@@ -23,6 +23,10 @@
 #include "fvid.h"
 #include "fmath.h"
 
+#if !FANG_X86_ASM
+	#include "portable/platform_clock.h"
+#endif
+
 
 #define _USE_RDTSC_INSTEAD_OF_QPC		FALSE
 
@@ -331,7 +335,12 @@ void CFTimer::InitFrequencyAndPeriod( u32 nFrequency )
 
 
 
-#if !FANG_PLATFORM_XB
+#if !FANG_PLATFORM_XB && !FANG_X86_ASM
+	// Portable build: the platform's monotonic clock stands in for RDTSC. Its frequency is what
+	// fdx8cpu.cpp reports as FCpu_IntelInfo.fCyclesPerSecond_RDTSC, so CFTimer periods stay correct.
+	static inline u32 _RDTSC32( void ) { return (u32)fplat_ClockTicks(); }
+	static inline u64 _RDTSC64( void ) { return (u64)fplat_ClockTicks(); }
+#elif !FANG_PLATFORM_XB
 	// Executes the CPU RDTSC instruction and returns the 32-bit low result.
 	static inline u32 _RDTSC32( void ) 
 	{

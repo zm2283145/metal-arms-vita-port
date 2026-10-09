@@ -18,6 +18,9 @@
 //////////////////////////////////////////////////////////////////////////////////////
 
 #include "fang.h"
+#if !FANG_X86_ASM
+	#include <math.h>
+#endif
 
 
 
@@ -135,11 +138,15 @@ FINLINE f32 fmath_Sqrt( f32 fVal ) {
 	#endif
 	FASSERT_POS_FLOAT( fVal );
 
+#if FANG_X86_ASM
 	__asm {
 		rsqrtss	xmm0, fVal
 		rcpss	xmm0, xmm0
 		movss	fRetVal, xmm0
 	}
+#else
+	fRetVal = sqrtf( fVal );
+#endif
 
 	FMATH_DEBUG_FCHECK( fRetVal );
 
@@ -153,10 +160,14 @@ FINLINE f32 fmath_InvSqrt( f32 fVal ) {
 
 	FASSERT_POS_FLOAT( fVal );
 
+#if FANG_X86_ASM
 	__asm {
 		rsqrtss	xmm0, fVal
 		movss	fRetVal, xmm0
 	}
+#else
+	fRetVal = 1.0f / sqrtf( fVal );
+#endif
 
 	FMATH_DEBUG_FCHECK( fRetVal );
 
@@ -170,10 +181,14 @@ FINLINE f32 fmath_Inv( f32 fVal ) {
 
 	FASSERT( fVal != 0.0f );
 
+#if FANG_X86_ASM
 	__asm {
 		rcpss	xmm0, fVal
 		movss	fRetVal, xmm0
 	}
+#else
+	fRetVal = 1.0f / fVal;
+#endif
 
 	FMATH_DEBUG_FCHECK( fRetVal );
 
@@ -187,11 +202,15 @@ FINLINE f32 fmath_Div( f32 fNumerator, f32 fDenominator ) {
 
 	FASSERT( fDenominator != 0.0f );
 
+#if FANG_X86_ASM
 	__asm {
 		rcpss	xmm0, fDenominator
 		mulss	xmm0, fNumerator
 		movss	fRetVal, xmm0
 	}
+#else
+	fRetVal = fNumerator / fDenominator;
+#endif
 
 	FMATH_DEBUG_FCHECK( fRetVal );
 
@@ -205,10 +224,14 @@ FINLINE s32 fmath_FloatToS32( f32 fVal ) {
 	FMATH_DEBUG_FCHECK( fVal );
 	FASSERT( fVal>(f32)(s32)0x81000000 && fVal<(f32)(s32)0x7effffff );
 
+#if FANG_X86_ASM
 	__asm {
 		fld fVal					; Store value in ST(0)
 		fistp nVal;					; Pop it off fp stack, convert it to an integer, and store it in nVal
 	}
+#else
+	nVal = (s32)lrintf( fVal );	// fistp: round with the current (nearest) FPU mode
+#endif
 
 	return nVal;
 }
@@ -221,10 +244,14 @@ FINLINE u32 fmath_FloatToU32( f32 fVal ) {
 	FASSERT( fVal >= 0.0f );
 	FASSERT( fVal < (f32)(u32)0xfeffffff );
 
+#if FANG_X86_ASM
 	__asm {
 		fld fVal					; Store value in ST(0)
 		fistp nVal;					; Pop it off fp stack, convert it to an integer, and store it in nVal
 	}
+#else
+	nVal = (u32)llrintf( fVal );
+#endif
 
 	return nVal;
 }
@@ -241,11 +268,15 @@ FINLINE f32 fmath_AcuSqrt( f32 fVal ) {
 
 	FASSERT_POS_FLOAT( fVal );
 
+#if FANG_X86_ASM
 	__asm {
 		fld fVal					; Store value in ST(0)
 		fsqrt						; Compute square-root and put into ST(0)
 		fstp fRetVal				; Pop value off fp stack and put into fRetValue
 	}
+#else
+	fRetVal = sqrtf( fVal );
+#endif
 
 	FMATH_DEBUG_FCHECK( fRetVal );
 
@@ -273,11 +304,15 @@ FINLINE f32 fmath_AcuInvSqrt( f32 fVal ) {
 FINLINE f32 fmath_AcuSin( f32 fAngle ) {
 	f32 fRetValue;
 
+#if FANG_X86_ASM
 	__asm {
 		fld fAngle					; Store angle in ST(0)
 		fsin						; Compute sine and put into ST(0)
 		fstp fRetValue;				; Pop value off fp stack and put into fRetValue
 	}
+#else
+	fRetValue = sinf( fAngle );
+#endif
 
 	return fRetValue;
 }
@@ -287,11 +322,15 @@ FINLINE f32 fmath_AcuSin( f32 fAngle ) {
 FINLINE f32 fmath_AcuCos( f32 fAngle ) {
 	f32 fRetValue;
 
+#if FANG_X86_ASM
 	__asm {
 		fld fAngle					; Store angle in ST(0)
 		fcos						; Compute cosine and put into ST(0)
 		fstp fRetValue;				; Pop value off fp stack and put into fRetValue
 	}
+#else
+	fRetValue = cosf( fAngle );
+#endif
 
 	return fRetValue;
 }
@@ -301,12 +340,17 @@ FINLINE f32 fmath_AcuCos( f32 fAngle ) {
 FINLINE void fmath_AcuSinCos( f32 fAngle, f32 *pfSin, f32 *pfCos ) {
 	f32 fSinResult, fCosResult;
 
+#if FANG_X86_ASM
 	__asm {
 		fld fAngle					; Store angle in ST(0)
 		fsincos						; Compute sine and cosine and put into ST(1) and ST(0), respectively
 		fstp fCosResult				; Pop cosine value off fp stack and put into fCosResult
 		fstp fSinResult				; Pop sine value off fp stack and put into fSinResult
 	}
+#else
+	fSinResult = sinf( fAngle );
+	fCosResult = cosf( fAngle );
+#endif
 
 	*pfSin = fSinResult;
 	*pfCos = fCosResult;
@@ -317,11 +361,15 @@ FINLINE void fmath_AcuSinCos( f32 fAngle, f32 *pfSin, f32 *pfCos ) {
 FINLINE f32 fmath_AcuPositiveSin( f32 fAngle ) {
 	f32 fRetValue;
 
+#if FANG_X86_ASM
 	__asm {
 		fld fAngle					; Store angle in ST(0)
 		fsin						; Compute sine and put into ST(0)
 		fstp fRetValue;				; Pop value off fp stack and put into fRetValue
 	}
+#else
+	fRetValue = sinf( fAngle );
+#endif
 
 	return 0.5f + 0.5f*fRetValue;
 }
@@ -331,11 +379,15 @@ FINLINE f32 fmath_AcuPositiveSin( f32 fAngle ) {
 FINLINE f32 fmath_AcuPositiveCos( f32 fAngle ) {
 	f32 fRetValue;
 
+#if FANG_X86_ASM
 	__asm {
 		fld fAngle					; Store angle in ST(0)
 		fcos						; Compute cosine and put into ST(0)
 		fstp fRetValue;				; Pop value off fp stack and put into fRetValue
 	}
+#else
+	fRetValue = cosf( fAngle );
+#endif
 
 	return 0.5f + 0.5f*fRetValue;
 }
@@ -345,12 +397,17 @@ FINLINE f32 fmath_AcuPositiveCos( f32 fAngle ) {
 FINLINE void fmath_AcuPositiveSinCos( f32 fAngle, f32 *pfSin, f32 *pfCos ) {
 	f32 fSinResult, fCosResult;
 
+#if FANG_X86_ASM
 	__asm {
 		fld fAngle					; Store angle in ST(0)
 		fsincos						; Compute sine and cosine and put into ST(1) and ST(0), respectively
 		fstp fCosResult				; Pop cosine value off fp stack and put into fCosResult
 		fstp fSinResult				; Pop sine value off fp stack and put into fSinResult
 	}
+#else
+	fSinResult = sinf( fAngle );
+	fCosResult = cosf( fAngle );
+#endif
 
 	*pfSin = 0.5f + 0.5f*fSinResult;
 	*pfCos = 0.5f + 0.5f*fCosResult;

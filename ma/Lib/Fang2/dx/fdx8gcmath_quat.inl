@@ -19,6 +19,10 @@
 
 #if FANG_WINGC
 
+#if !FANG_X86_ASM
+	#include "portable/sse_emu.h"
+#endif
+
 
 static const CFVec4A _nnnnNegMaskW( (u32)0x00000000, (u32)0x00000000, (u32)0x00000000, (u32)0x80000000 );
 static const CFVec4A _nnnnZeroMaskW( (u32)0xffffffff, (u32)0xffffffff, (u32)0xffffffff, (u32)0x00000000 );
@@ -131,6 +135,7 @@ FINLINE CFQuatA &CFQuatA::Mul( const CFQuatA &rQ ) {
 FINLINE CFVec3A &CFQuatA::MulPoint( CFVec3A &rRV, const CFVec3A &rV ) const { MulPoint( rRV.v4a, rV.v4a ); return rRV; }
 
 FINLINE CFVec4A &CFQuatA::MulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
+#if FANG_X86_ASM
 	__asm {
 		mov		eax, this
 		movups	xmm1, [eax]							; xmm1 =  w1, z1, y1, x1
@@ -183,6 +188,53 @@ FINLINE CFVec4A &CFQuatA::MulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
 		mov		eax, rRV
 		movups	[eax], xmm0
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x7;
+		u8 *r_eax;
+		r_eax = (u8 *)(void *)this;
+		x1 = fsse_ld( r_eax );
+		r_eax = (u8 *)(void *)&rV;
+		x2 = fsse_ld( r_eax );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x5 = x1;
+		x5 = fsse_shuf( x5, x5, 0x92 );
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x7 );
+		x5 = fsse_mul( x5, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x5 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x3f );
+		x4 = fsse_mul( x4, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x4 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x1 = fsse_shuf( x1, x1, 0x89 );
+		x3 = fsse_mul( x3, x1 );
+		x0 = fsse_add( x0, x3 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnMask_XYZ1_W0 );
+		x0 = fsse_and( x0, x7 );
+		r_eax = (u8 *)(void *)&rRV;
+		fsse_st( r_eax, x0 );
+	}
+#endif
 
 	return rRV;
 }
@@ -190,6 +242,7 @@ FINLINE CFVec4A &CFQuatA::MulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
 FINLINE CFVec3A &CFQuatA::MulPoint( CFVec3A &rV ) const { MulPoint( rV.v4a ); return rV; }
 
 FINLINE CFVec4A &CFQuatA::MulPoint( CFVec4A &rV ) const {
+#if FANG_X86_ASM
 	__asm {
 		mov		eax, this
 		movups	xmm1, [eax]							; xmm1 =  w1, z1, y1, x1
@@ -241,6 +294,52 @@ FINLINE CFVec4A &CFQuatA::MulPoint( CFVec4A &rV ) const {
 		andps	xmm0, xmm7							; Zero W component of xmm0
 		movups	[eax], xmm0
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x7;
+		u8 *r_eax;
+		r_eax = (u8 *)(void *)this;
+		x1 = fsse_ld( r_eax );
+		r_eax = (u8 *)(void *)&rV;
+		x2 = fsse_ld( r_eax );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x5 = x1;
+		x5 = fsse_shuf( x5, x5, 0x92 );
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x7 );
+		x5 = fsse_mul( x5, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x5 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x3f );
+		x4 = fsse_mul( x4, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x4 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x1 = fsse_shuf( x1, x1, 0x89 );
+		x3 = fsse_mul( x3, x1 );
+		x0 = fsse_add( x0, x3 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnMask_XYZ1_W0 );
+		x0 = fsse_and( x0, x7 );
+		fsse_st( r_eax, x0 );
+	}
+#endif
 
 	return rV;
 }
@@ -248,6 +347,7 @@ FINLINE CFVec4A &CFQuatA::MulPoint( CFVec4A &rV ) const {
 FINLINE CFVec3A &CFQuatA::InvMulPoint( CFVec3A &rRV, const CFVec3A &rV ) const { InvMulPoint( rRV.v4a, rV.v4a ); return rRV; }
 
 FINLINE CFVec4A &CFQuatA::InvMulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
+#if FANG_X86_ASM
 	__asm {
 		mov		eax, this
 		movups	xmm1, [eax]							; xmm1 =  w1, z1, y1, x1
@@ -303,6 +403,55 @@ FINLINE CFVec4A &CFQuatA::InvMulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
 		mov		eax, rRV
 		movups	[eax], xmm0
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x7;
+		u8 *r_eax;
+		r_eax = (u8 *)(void *)this;
+		x1 = fsse_ld( r_eax );
+		r_eax = (u8 *)(void *)&rV;
+		x2 = fsse_ld( r_eax );
+		x7 = fsse_ld( (u8 *)&FDX8Math_NegOnesW1 );
+		x1 = fsse_mul( x1, x7 );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x5 = x1;
+		x5 = fsse_shuf( x5, x5, 0x92 );
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x7 );
+		x5 = fsse_mul( x5, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x5 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x3f );
+		x4 = fsse_mul( x4, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x4 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x1 = fsse_shuf( x1, x1, 0x89 );
+		x3 = fsse_mul( x3, x1 );
+		x0 = fsse_add( x0, x3 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnMask_XYZ1_W0 );
+		x0 = fsse_and( x0, x7 );
+		r_eax = (u8 *)(void *)&rRV;
+		fsse_st( r_eax, x0 );
+	}
+#endif
 
 	return rRV;
 }
@@ -310,6 +459,7 @@ FINLINE CFVec4A &CFQuatA::InvMulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
 FINLINE CFVec3A &CFQuatA::InvMulPoint( CFVec3A &rV ) const { InvMulPoint( rV.v4a ); return rV; }
 
 FINLINE CFVec4A &CFQuatA::InvMulPoint( CFVec4A &rV ) const {
+#if FANG_X86_ASM
 	__asm {
 		mov		eax, this
 		movups	xmm1, [eax]							; xmm1 =  w1, z1, y1, x1
@@ -364,6 +514,54 @@ FINLINE CFVec4A &CFQuatA::InvMulPoint( CFVec4A &rV ) const {
 		andps	xmm0, xmm7							; Zero W component of xmm0
 		movups	[eax], xmm0
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x7;
+		u8 *r_eax;
+		r_eax = (u8 *)(void *)this;
+		x1 = fsse_ld( r_eax );
+		r_eax = (u8 *)(void *)&rV;
+		x2 = fsse_ld( r_eax );
+		x7 = fsse_ld( (u8 *)&FDX8Math_NegOnesW1 );
+		x1 = fsse_mul( x1, x7 );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x5 = x1;
+		x5 = fsse_shuf( x5, x5, 0x92 );
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x7 );
+		x5 = fsse_mul( x5, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x5 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x3f );
+		x4 = fsse_mul( x4, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x4 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x1 = fsse_shuf( x1, x1, 0x89 );
+		x3 = fsse_mul( x3, x1 );
+		x0 = fsse_add( x0, x3 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnMask_XYZ1_W0 );
+		x0 = fsse_and( x0, x7 );
+		fsse_st( r_eax, x0 );
+	}
+#endif
 
 	return rV;
 }
@@ -682,6 +880,7 @@ FINLINE CFTQuatA &CFTQuatA::BuildQuat( const CFVec4A &rUnitVecToRotateAbout, con
 }
 
 FINLINE CFTQuatA &CFTQuatA::Mul( const CFTQuatA &rQ1, const CFTQuatA &rQ2 ) {
+#if FANG_X86_ASM
 	__asm {
 		;--------------------------------------------------------------------
 		; Compute p3 = s1*Q1*p2*Q1' + p1
@@ -782,12 +981,87 @@ FINLINE CFTQuatA &CFTQuatA::Mul( const CFTQuatA &rQ1, const CFTQuatA &rQ2 ) {
 													; xmm4.w = w1*w2 - x1*x2 - y1*y2 - z1*z2,
 
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x6, x7;
+		u8 *r_eax, *r_edx;
+		r_edx = (u8 *)(void *)&rQ2;
+		x2 = fsse_ld( (r_edx + 16) );
+		r_eax = (u8 *)(void *)&rQ1;
+		x1 = fsse_ld( r_eax );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x6 = x4;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x0 = x1;
+		x0 = fsse_shuf( x0, x0, 0x92 );
+		x7 = x0;
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x5 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x5 );
+		x0 = fsse_mul( x0, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x0 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0xff );
+		x4 = x2;
+		x2 = fsse_mul( x2, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x2 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x89 );
+		x3 = fsse_mul( x3, x2 );
+		x0 = fsse_add( x0, x3 );
+		x2 = fsse_ldss( (r_eax + 28) );
+		x2 = fsse_shuf( x2, x2, 0x00 );
+		x0 = fsse_mul( x0, x2 );
+		x5 = fsse_ld( (r_eax + 16) );
+		x0 = fsse_add( x0, x5 );
+		x2 = fsse_mulss( x2, fsse_ldss( (r_edx + 28) ) );
+		r_eax = (u8 *)(void *)this;
+		fsse_st( (r_eax + 16), x0 );
+		fsse_stss( (r_eax + 28), x2 );
+		x1 = fsse_shuf( x1, x1, 0x24 );
+		x5 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x1 = fsse_xor( x1, x5 );
+		x6 = fsse_xor( x6, x5 );
+		x5 = fsse_ld( r_edx );
+		x4 = fsse_mul( x4, x5 );
+		x0 = fsse_ld( r_edx );
+		x0 = fsse_shuf( x0, x0, 0x3f );
+		x1 = fsse_mul( x1, x0 );
+		x4 = fsse_add( x4, x1 );
+		x0 = fsse_ld( r_edx );
+		x0 = fsse_shuf( x0, x0, 0x52 );
+		x6 = fsse_mul( x6, x0 );
+		x4 = fsse_add( x4, x6 );
+		x0 = fsse_shuf( x0, x0, 0x12 );
+		x7 = fsse_mul( x7, x0 );
+		x4 = fsse_sub( x4, x7 );
+		fsse_st( r_eax, x4 );
+	}
+#endif
 
 	return *this;
 }
 
 
 FINLINE CFTQuatA &CFTQuatA::Mul( const CFTQuatA &rQ ) {
+#if FANG_X86_ASM
 	__asm {
 		;--------------------------------------------------------------------
 		; Compute p1 = s1*Q1*p2*Q1' + p1
@@ -886,6 +1160,79 @@ FINLINE CFTQuatA &CFTQuatA::Mul( const CFTQuatA &rQ ) {
 													; xmm4.z = w1*z2 + z1*w2 + x1*y2 - y1*x2,
 													; xmm4.w = w1*w2 - x1*x2 - y1*y2 - z1*z2,
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x6, x7;
+		u8 *r_eax, *r_edx;
+		r_edx = (u8 *)(void *)&rQ;
+		x2 = fsse_ld( (r_edx + 16) );
+		r_eax = (u8 *)(void *)this;
+		x1 = fsse_ld( r_eax );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x6 = x4;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x0 = x1;
+		x0 = fsse_shuf( x0, x0, 0x92 );
+		x7 = x0;
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x5 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x5 );
+		x0 = fsse_mul( x0, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x0 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0xff );
+		x4 = x2;
+		x2 = fsse_mul( x2, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x2 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x89 );
+		x3 = fsse_mul( x3, x2 );
+		x0 = fsse_add( x0, x3 );
+		x2 = fsse_ldss( (r_eax + 28) );
+		x2 = fsse_shuf( x2, x2, 0x00 );
+		x0 = fsse_mul( x0, x2 );
+		x5 = fsse_ld( (r_eax + 16) );
+		x0 = fsse_add( x0, x5 );
+		x2 = fsse_mulss( x2, fsse_ldss( (r_edx + 28) ) );
+		fsse_st( (r_eax + 16), x0 );
+		fsse_stss( (r_eax + 28), x2 );
+		x1 = fsse_shuf( x1, x1, 0x24 );
+		x5 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x1 = fsse_xor( x1, x5 );
+		x6 = fsse_xor( x6, x5 );
+		x5 = fsse_ld( r_edx );
+		x4 = fsse_mul( x4, x5 );
+		x0 = fsse_ld( r_edx );
+		x0 = fsse_shuf( x0, x0, 0x3f );
+		x1 = fsse_mul( x1, x0 );
+		x4 = fsse_add( x4, x1 );
+		x0 = fsse_ld( r_edx );
+		x0 = fsse_shuf( x0, x0, 0x52 );
+		x6 = fsse_mul( x6, x0 );
+		x4 = fsse_add( x4, x6 );
+		x0 = fsse_shuf( x0, x0, 0x12 );
+		x7 = fsse_mul( x7, x0 );
+		x4 = fsse_sub( x4, x7 );
+		fsse_st( r_eax, x4 );
+	}
+#endif
 
 	return *this;
 }
@@ -897,6 +1244,7 @@ FINLINE CFVec3A &CFTQuatA::MulPoint( CFVec3A &rRV, const CFVec3A &rV ) const {
 }
 
 FINLINE CFVec4A &CFTQuatA::MulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
+#if FANG_X86_ASM
 	__asm {
 		;--------------------------------------------------------------------
 		; Compute p3 = s1*Q1*p2*Q1' + p1
@@ -959,6 +1307,58 @@ FINLINE CFVec4A &CFTQuatA::MulPoint( CFVec4A &rRV, const CFVec4A &rV ) const {
 		mov		eax, rRV
 		movups	[eax], xmm0							; Store p3
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x7;
+		u8 *r_eax;
+		r_eax = (u8 *)(void *)&rV;
+		x2 = fsse_ld( r_eax );
+		r_eax = (u8 *)(void *)this;
+		x1 = fsse_ld( r_eax );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x5 = x1;
+		x5 = fsse_shuf( x5, x5, 0x92 );
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x7 );
+		x5 = fsse_mul( x5, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x5 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x3f );
+		x4 = fsse_mul( x4, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x4 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x1 = fsse_shuf( x1, x1, 0x89 );
+		x3 = fsse_mul( x3, x1 );
+		x0 = fsse_add( x0, x3 );
+		x2 = fsse_ldss( (r_eax + 28) );
+		x2 = fsse_shuf( x2, x2, 0x00 );
+		x0 = fsse_mul( x0, x2 );
+		x7 = fsse_ld( (r_eax + 16) );
+		x0 = fsse_add( x0, x7 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnMask_XYZ1_W0 );
+		x0 = fsse_and( x0, x7 );
+		r_eax = (u8 *)(void *)&rRV;
+		fsse_st( r_eax, x0 );
+	}
+#endif
 
 	return rRV;
 }
@@ -969,6 +1369,7 @@ FINLINE CFVec3A &CFTQuatA::MulPoint( CFVec3A &rV ) const {
 }
 
 FINLINE CFVec4A &CFTQuatA::MulPoint( CFVec4A &rV ) const {
+#if FANG_X86_ASM
 	__asm {
 		;--------------------------------------------------------------------
 		; Compute p3 = s1*Q1*p2*Q1' + p1
@@ -1030,6 +1431,57 @@ FINLINE CFVec4A &CFTQuatA::MulPoint( CFVec4A &rV ) const {
 		andps	xmm0, xmm7							; Zero W component of xmm0
 		movups	[eax], xmm0							; Store p3
 	}
+#else
+	{
+		FSseReg x0, x1, x2, x3, x4, x5, x7;
+		u8 *r_eax, *r_edx;
+		r_eax = (u8 *)(void *)&rV;
+		x2 = fsse_ld( r_eax );
+		r_edx = (u8 *)(void *)this;
+		x1 = fsse_ld( r_edx );
+		x2 = fsse_shuf( x2, x2, 0x24 );
+		x3 = x1;
+		x3 = fsse_shuf( x3, x3, 0x3f );
+		x3 = fsse_mul( x3, x2 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x49 );
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x4 = fsse_mul( x4, x2 );
+		x5 = x1;
+		x5 = fsse_shuf( x5, x5, 0x92 );
+		x2 = fsse_shuf( x2, x2, 0x12 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnNegMaskW );
+		x2 = fsse_xor( x2, x7 );
+		x5 = fsse_mul( x5, x2 );
+		x3 = fsse_add( x3, x4 );
+		x3 = fsse_sub( x3, x5 );
+		x0 = x3;
+		x0 = fsse_shuf( x0, x0, 0xff );
+		x0 = fsse_mul( x0, x1 );
+		x3 = fsse_shuf( x3, x3, 0x24 );
+		x4 = x1;
+		x4 = fsse_shuf( x4, x4, 0x3f );
+		x4 = fsse_mul( x4, x3 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x0 = fsse_add( x0, x4 );
+		x2 = x1;
+		x2 = fsse_shuf( x2, x2, 0x52 );
+		x2 = fsse_mul( x2, x3 );
+		x0 = fsse_sub( x0, x2 );
+		x3 = fsse_shuf( x3, x3, 0x49 );
+		x1 = fsse_shuf( x1, x1, 0x89 );
+		x3 = fsse_mul( x3, x1 );
+		x0 = fsse_add( x0, x3 );
+		x2 = fsse_ldss( (r_edx + 28) );
+		x2 = fsse_shuf( x2, x2, 0x00 );
+		x0 = fsse_mul( x0, x2 );
+		x7 = fsse_ld( (r_edx + 16) );
+		x0 = fsse_add( x0, x7 );
+		x7 = fsse_ld( (u8 *)&FDX8Math_nnnnMask_XYZ1_W0 );
+		x0 = fsse_and( x0, x7 );
+		fsse_st( r_eax, x0 );
+	}
+#endif
 
 	return rV;
 }
