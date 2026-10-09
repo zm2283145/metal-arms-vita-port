@@ -89,23 +89,33 @@ About 1,200 of them came from three macros (`FCLASS_STACKMEM_ALIGN`/`NOALIGN` de
 
 | Pattern | Sites (approx.) | Fix |
 |---|---|---|
-| AMX script `cell` <-> object pointer (`MAScriptTypes.cpp`, natives in game code) | 361 | handle table: natives pass 32-bit handles, not raw pointers |
-| Opaque `u32` handle typedefs holding pointers (`FGameData*Handle_t`, `FAudio_*Handle_t`, ...) | ~90 | make the typedefs pointer-sized (`uintptr_t`) |
-| Offset-to-pointer fixups / pointer arithmetic through `u32` (resource loaders, `fvis`, `fworld`, `fanim`, `fsndfx`, `fgamedata`) | ~130 + structs | load-time conversion into 64-bit in-memory structs, or option A below |
-| Pointers stored in 32-bit fields (e.g. BotTalk `m_uData2`) | ~50 | widen the field |
-| Alignment math on `(u32)ptr` | dozens | `uintptr_t` |
+| AMX script `cell` <-> object pointer (`MAScriptTypes.cpp`, natives in game code) | 361 | none under strategy A (all game pointers < 4 GB); handle table under B |
+| Opaque `u32` handle typedefs holding pointers (`FGameData*Handle_t`, `FAudio_*Handle_t`, ...) | ~90 | none under A; `uintptr_t` under B |
+| Offset-to-pointer fixups / pointer arithmetic through `u32` (resource loaders, `fvis`, `fworld`, `fanim`, `fsndfx`, `fgamedata`) | ~130 + structs | A: casts fine, on-disk structs get `FPtr32<T>`; B: 64-bit in-memory twins |
+| Pointers stored in 32-bit fields (e.g. BotTalk `m_uData2`) | ~50 | none under A; widen under B |
+| Alignment math on `(u32)ptr` | dozens | `uintptr_t` (cheap either way) |
 
-Two strategies, to decide after a hardware test on the console:
+Two strategies. **A is chosen**, after two hardware tests on the 13.60 console
+(`docs/ps5-lowmem-probe.md`):
 
-- **A - low 4 GB arena (preferred if the PS5 allows it).** All engine memory already comes from
-  one place (`fang.cpp` `_Malloc`, then Fang's own heaps). If that block is mapped below 4 GB,
-  every engine pointer fits in 32 bits. On-disk structures can then keep 4-byte pointer slots
-  through a small `FPtr32<T>` wrapper, and most `(u32)ptr` casts stay correct for engine memory.
-  Remaining work: the AMX handle table, any pointer to CRT/system memory, and replacing raw `T*`
-  members in file structures with `FPtr32<T>`. **To verify:** whether a ps5-payload-sdk ELF can
-  `mmap` a fixed/low region (MAP_FIXED or MAP_32BIT style) on firmware 13.60. A ~20-line test
-  payload sent to the ELF loader answers this.
-- **B - full 64-bit.** Every file structure with pointer members gets a separate 64-bit
+- **A - run the game in the low 4 GB ("x32-style").**
+  1. *Low memory is available:* a payload can reserve and use memory anywhere in
+     0x01000000-0xFFFFFFFF with an address hint or `MAP_FIXED|MAP_EXCL` (1 GB blocks tested).
+     `MAP_32BIT` is ignored, so ask for an explicit address.
+  2. *The whole image can live there too:* the ELF loader always places payloads at 0x200000000
+     (and its `ET_EXEC` path is broken), but a small stub payload (`tools/ps5/ma_lowimg_stub.c`)
+     can load the real image at a fixed low base itself. Tested: code, globals, string literals
+     and function-pointer tables at 0x10000000; libc imports and indirect calls work.
+  3. Only the stack and libc `malloc` stay high. Route `fang.cpp` `_Malloc` (all engine memory)
+     and C++ `new`/`malloc` through a low arena, and run the game loop on a thread with a low
+     stack (`pthread_attr_setstack`).
+
+  Then **every pointer the game stores fits in 32 bits**: `(u32)ptr` casts, `u32` handle typedefs
+  and AMX script cells holding pointers keep working unchanged. What still needs work:
+  structures read straight from disk, whose pointer members are 8 bytes in memory but 4 in the
+  file. They get a 4-byte `FPtr32<T>` member type, starting with `CAIGraph` (the scan's one
+  compile error), plus anything that keeps a pointer to the stack in a 32-bit slot.
+- **B - full 64-bit** (fallback). Every file structure with pointer members gets a separate 64-bit
   in-memory form built at load time. Correct everywhere, but it touches every resource type.
 
 Either way, do the work on a **Windows x64** build first (ASan, debugger) using the retail
@@ -140,11 +150,15 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
 - 2026-10-09: branch created; upstream `x86-port` merged (2 doc commits). Phase 1.1 (no x86 asm)
   implemented and verified. x64 scan tooling added; Fang macros and Win64 window APIs made
   pointer-safe; whole codebase compiles as x64 except the AIGraph layout assert.
+- 2026-10-09: PS5 probes on the 13.60 console: low (<4 GB) memory is available to payloads
+  (MAP_32BIT ignored), and a stub ran a full SDK payload image at 0x10000000. Strategy A chosen.
 
 ## Next steps
 
 1. Phase 1.2: SDL2 platform layer behind the existing Win32 code (window, input, audio, threads,
    files), selectable with a CMake option so the Windows build stays as it is.
 2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
-3. PS5 hardware probe: tiny payload testing low-address `mmap` on 13.60 (decides strategy A vs B).
-4. AMX handle table (needed for PS5 under either strategy).
+3. PS5 (strategy A): low-arena `_Malloc` + `operator new`, low-stack game thread, `FPtr32<T>` for
+   on-disk structures starting with `CAIGraph`. Prove it first in the Windows x64 build: Windows also
+   lets a process reserve memory below 4 GB (`VirtualAlloc` with an explicit address).
+4. Low-image loader for the game: grow `tools/ps5/ma_lowimg_stub.c` to load the game ELF from a file.
