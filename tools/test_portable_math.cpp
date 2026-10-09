@@ -13,7 +13,11 @@
 #include "fang.h"
 #include "fmath.h"
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
+
+// fang_Assert() reports through the launcher (port/main_win.cpp); this test has no launcher.
+extern "C" void port_LogFangAssertionStack( const char *pszFile, int nLine ) { (void)pszFile; (void)nLine; }
 
 static u32 _nRng = 0x12345678u;
 static u32 _Rand( void ) { _nRng ^= _nRng << 13; _nRng ^= _nRng >> 17; _nRng ^= _nRng << 5; return _nRng; }

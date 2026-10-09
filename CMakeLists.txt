@@ -1,19 +1,28 @@
 cmake_minimum_required(VERSION 3.20)
 project(metal_arms_port C CXX)
 
+# MA_X64_SCAN (console-port branch): configure an x64 tree only to compile the engine/game
+# libraries with pointer-truncation warnings enabled, as an inventory for the 64-bit (PS5)
+# work. It implies MA_NO_ASM and does not link a runnable game:
+#   cmake -S . -B build-x64scan -A x64 -DMA_X64_SCAN=ON
+#   cmake --build build-x64scan --config Release --target ma_game
+option(MA_X64_SCAN "x64 compile-only scan for 64-bit porting issues" OFF)
+if(MA_X64_SCAN)
+    set(MA_NO_ASM ON CACHE BOOL "" FORCE)
+elseif(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "Metal Arms port is 32-bit only for now. Configure with -A Win32.")
+endif()
+
+
+# The original code base relies on 32-bit pointers (data-file fixups, inline
+# x86 asm, Bink x86 import lib), so this is x86-only for now.
+#   cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
 # MA_NO_ASM builds the engine without any x86 inline asm or MASM (FANG_X86_ASM = 0),
 # using the portable C/C++ paths the console ports (Vita: ARM, PS5: x64) need. On a
 # Win32 build it is a test mode: same game, portable math/timer code. (Console-port branch.)
 option(MA_NO_ASM "Build without x86 inline asm / MASM (portable code paths)" OFF)
 if(NOT MA_NO_ASM)
     enable_language(ASM_MASM)
-endif()
-
-# The original code base relies on 32-bit pointers (data-file fixups, inline
-# x86 asm, Bink x86 import lib), so this is x86-only for now.
-#   cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "Metal Arms port is 32-bit only for now. Configure with -A Win32.")
 endif()
 
 # Build the runtime with the GameCube struct layout (FANG_WINGC: GC alignment,
@@ -55,6 +64,8 @@ function(ma_common_settings tgt)
         # (port/main_win.cpp) name functions and walk the stack there too.
         $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi /Oy->
         $<$<COMPILE_LANGUAGE:C,CXX>:/wd4996 /wd4244 /wd4267 /wd4305 /wd4018 /wd4101 /wd4102 /wd4800 /wd4390 /wd5208 /wd4091>
+        # x64 scan: pointer truncation / sign-extension / int-to-pointer diagnostics at level 1.
+        $<$<AND:$<BOOL:${MA_X64_SCAN}>,$<COMPILE_LANGUAGE:C,CXX>>:/w14311 /w14312 /w14302 /w14826 /w14267>
     )
     target_include_directories(${tgt} PRIVATE
         ${CMAKE_SOURCE_DIR}/port/compat            # d3d8/d3dx8 shims (D3D9 backend)
