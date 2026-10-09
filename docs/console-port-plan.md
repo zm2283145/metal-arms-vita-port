@@ -153,12 +153,22 @@ Build each library separately with `/t:Rebuild` so a failure in one doesn't hide
 - 2026-10-09: PS5 probes on the 13.60 console: low (<4 GB) memory is available to payloads
   (MAP_32BIT ignored), and a stub ran a full SDK payload image at 0x10000000. Strategy A chosen.
 
+- 2026-10-09: **x64 build runs the first mission.** With the retail GameCube data (GM5E7D rev 0,
+  extracted to `gamedata/files`), the MA_X64 build completes `-world-only we01multi01` with a log
+  matching Win32 line for line, and runs `-mission wecdsneak01` for a timed minute with no crash or
+  assertion; the screenshots match. Win32 output is byte-identical to its pre-change baseline.
+  Done to get there: FPtr32 on ~90 on-disk pointer members; fgamedata pointer-sized stores, compiler
+  padding emulation and FGAMEDATA_FLAGS_ALIGN_STRUCT64 for nested structs; MA_PORT_VOCAB_CHECK to
+  compare Win32 and x64 table layouts; MA_PORT_ASSERTS for unattended runs
+  (`tools/run_game_test.py`).
+
 ## Next steps
 
 1. Phase 1.2: SDL2 platform layer behind the existing Win32 code (window, input, audio, threads,
    files), selectable with a CMake option so the Windows build stays as it is.
 2. Phase 1.3: D3D8-on-OpenGL compat backend + `.nvv`/`.nvp` to GLSL shader translator.
-3. PS5 (strategy A): low-arena `_Malloc` + `operator new`, low-stack game thread, `FPtr32<T>` for
-   on-disk structures starting with `CAIGraph`. Prove it first in the Windows x64 build: Windows also
+3. PS5 (strategy A): low-arena `_Malloc` + `operator new`, low-stack game thread (`FPtr32<T>` for
+   on-disk structures is done and verified on x64). Next x64 checks: more missions, saves, the AMX
+   scripts in longer play, then compare `MA_PORT_VOCAB_CHECK` output across all levels. Prove it first in the Windows x64 build: Windows also
    lets a process reserve memory below 4 GB (`VirtualAlloc` with an explicit address).
 4. Low-image loader for the game: grow `tools/ps5/ma_lowimg_stub.c` to load the game ELF from a file.
