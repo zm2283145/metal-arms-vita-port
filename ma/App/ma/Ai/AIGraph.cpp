@@ -1233,10 +1233,10 @@ u16	CAIGraph::GetEdgeId(const GraphEdge *pE)  //Creepy, but it works
 BOOL CAIGraph::PointerizeBinaryData(void)
 {
 	m_paVerts = (GraphVert*) (((u8*)this) + sizeof(CAIGraph));
-	m_paPoi = (CGraphPoi*) ((u8*)m_paVerts + sizeof(GraphVert)*m_nNumVerts);
-	m_papszHazardNames = (char**) (((u8*)m_paPoi) + sizeof(CGraphPoi)*m_nNumPoi);
+	m_paPoi = (CGraphPoi*) ((u8*)(GraphVert*)m_paVerts + sizeof(GraphVert)*m_nNumVerts);
+	m_papszHazardNames = (FPtr32<char> *) (((u8*)(CGraphPoi*)m_paPoi) + sizeof(CGraphPoi)*m_nNumPoi);
 
-	char* pSrc = (char*) (((u8*)m_papszHazardNames) + sizeof(cchar*)*m_nNumHazardNames);
+	char* pSrc = (char*) (((u8*)(FPtr32<char>*)m_papszHazardNames) + sizeof(FPtr32<char>)*m_nNumHazardNames);
 	for (s32 i = 0; i < m_nNumHazardNames; i++)
 	{
 		m_papszHazardNames[i] = pSrc;
@@ -1314,12 +1314,12 @@ BOOL CAIGraph::ConvertGameCubeBinaryData( u32 nFileBytes )
 	}
 	const u32 nPoiOffset = nOffset;
 	nOffset += (u32)nNumPoi * sizeof(CGraphPoi);
-	if( !_GraphRangeValid( nOffset, (u32)nNumHazardNames * sizeof(cchar *), nFileBytes ) )
+	if( !_GraphRangeValid( nOffset, (u32)nNumHazardNames * sizeof(FPtr32<char>), nFileBytes ) )
 	{
 		DEVPRINTF( "AIGraph: invalid GameCube graph hazard pointer array.\n" );
 		return FALSE;
 	}
-	nOffset += (u32)nNumHazardNames * sizeof(cchar *);
+	nOffset += (u32)nNumHazardNames * sizeof(FPtr32<char>);
 	for( u32 i = 0; i < nNumHazardNames; i++ )
 	{
 		const u32 nNameStart = nOffset;
@@ -1637,7 +1637,7 @@ u32 CAIGraph::GetSizeOfBinaryData(void)
 	u32 nPoiSize = sizeof( CGraphPoi );
 	nBytes += (nVertSize * m_nNumVerts);
 	nBytes += (nPoiSize * m_nNumPoi);
-	nBytes += (sizeof(cchar*) * m_nNumHazardNames);
+	nBytes += (sizeof(FPtr32<char>) * m_nNumHazardNames);
 	
 	for (u32 i = 0; i < m_nNumHazardNames; i++)
 	{
@@ -1695,7 +1695,7 @@ BOOL CAIGraph::SaveToBinaryFile(FILE *pFileStream, BOOL bEndianFlip /*= FALSE*/)
 	}
 	if (nNumHazardNames)
 	{
-		fwrite( m_papszHazardNames, sizeof(cchar*) * nNumHazardNames, 1, pFileStream );	//write out the array of pointers to be re-pointerized at load
+		fwrite( m_papszHazardNames, sizeof(FPtr32<char>) * nNumHazardNames, 1, pFileStream );	//write out the array of pointers to be re-pointerized at load
 		for (i = 0; i < nNumHazardNames; i++)
 		{
 			fwrite(m_papszHazardNames[i], fclib_strlen(m_papszHazardNames[i])+1, 1, pFileStream);

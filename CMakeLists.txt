@@ -7,8 +7,17 @@ project(metal_arms_port C CXX)
 #   cmake -S . -B build-x64scan -A x64 -DMA_X64_SCAN=ON
 #   cmake --build build-x64scan --config Release --target ma_game
 option(MA_X64_SCAN "x64 compile-only scan for 64-bit porting issues" OFF)
-if(MA_X64_SCAN)
+# MA_X64 (console-port branch): a real, runnable x64 Windows build, used to prove the PS5 plan
+# ("strategy A": every game pointer below 4 GB) with a debugger. /LARGEADDRESSAWARE:NO keeps the
+# whole process below 2 GB, so pointers still fit the engine's 32-bit slots. Movies are skipped
+# (port/portable/bink_null.cpp) because only a 32-bit Bink library exists.
+#   cmake -S . -B build-x64 -A x64 -DMA_X64=ON
+option(MA_X64 "Runnable x64 build with all addresses below 2 GB" OFF)
+if(MA_X64_SCAN OR MA_X64)
     set(MA_NO_ASM ON CACHE BOOL "" FORCE)
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+        message(FATAL_ERROR "MA_X64 / MA_X64_SCAN need an x64 configure (-A x64).")
+    endif()
 elseif(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "Metal Arms port is 32-bit only for now. Configure with -A Win32.")
 endif()
@@ -55,6 +64,8 @@ function(ma_common_settings tgt)
         _FANGDEF_ENABLE_DEV_FEATURES
         $<$<BOOL:${MA_GC_DATA_LAYOUT}>:_FANGDEF_WINGC>
         $<$<BOOL:${MA_NO_ASM}>:_FANGDEF_NO_ASM>
+        $<$<BOOL:${MA_X64}>:__RADINEXE__>
+        $<$<BOOL:${MA_X64}>:MA_NO_BINK>
         $<$<CONFIG:Debug>:_DEBUG>
         $<$<CONFIG:Release>:NDEBUG _FANGDEF_TEST_BUILD>
     )
@@ -106,7 +117,11 @@ add_custom_command(
     VERBATIM)
 add_custom_target(ma_shaders DEPENDS ${MA_SHADER_DIR}/shaders.stamp)
 
-add_library(fang2 STATIC ${FANG2_SOURCES} port/compat/d3d8_compat.cpp port/gcaudio.cpp port/gcdata.cpp port/gcmesh.cpp port/pc_input.cpp port/pc_display.cpp port/discord_rpc.cpp)
+set(MA_BINK_NULL)
+if(MA_X64)
+    set(MA_BINK_NULL port/portable/bink_null.cpp)
+endif()
+add_library(fang2 STATIC ${FANG2_SOURCES} ${MA_BINK_NULL} port/portable/fptr32.cpp port/compat/d3d8_compat.cpp port/gcaudio.cpp port/gcdata.cpp port/gcmesh.cpp port/pc_input.cpp port/pc_display.cpp port/discord_rpc.cpp)
 target_compile_definitions(fang2 PRIVATE MA_PC_INPUT)
 add_dependencies(fang2 ma_shaders)
 ma_common_settings(fang2)
@@ -135,13 +150,18 @@ target_link_options(ma_port PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup
 target_include_directories(ma_port PRIVATE ${MA_ROOT}/App/ma ${MA_ROOT}/App/ma/win)
 target_link_libraries(ma_port PRIVATE
     ma_game fang2 smallamx
-    ${MA_ROOT}/Lib/Bink/binkw32.lib
+    $<$<NOT:$<BOOL:${MA_X64}>>:${MA_ROOT}/Lib/Bink/binkw32.lib>
     d3d9 dinput8 dxguid dsound winmm ws2_32 msacm32
     user32 gdi32 advapi32 ole32 shell32 comdlg32 dbghelp)
+if(MA_X64)
+    target_link_options(ma_port PRIVATE /LARGEADDRESSAWARE:NO)
+endif()
+if(NOT MA_X64)
 add_custom_command(TARGET ma_port POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${MA_ROOT}/App/ma/win/binkw32.dll $<TARGET_FILE_DIR:ma_port>
     COMMENT "Copying binkw32.dll")
+endif()
 
 # Focus/deadzone/button mapping checks; no game data or controller required.
 add_executable(ma_input_tests EXCLUDE_FROM_ALL tools/test_pc_input.cpp port/pc_input.cpp)
@@ -157,6 +177,6 @@ add_executable(portable_math_test EXCLUDE_FROM_ALL tools/test_portable_math.cpp)
 ma_common_settings(portable_math_test)
 target_link_options(portable_math_test PRIVATE /SUBSYSTEM:CONSOLE)
 target_link_libraries(portable_math_test PRIVATE fang2 smallamx
-    ${MA_ROOT}/Lib/Bink/binkw32.lib
+    $<$<NOT:$<BOOL:${MA_X64}>>:${MA_ROOT}/Lib/Bink/binkw32.lib>
     d3d9 dinput8 dxguid dsound winmm ws2_32 msacm32
     user32 gdi32 advapi32 ole32 shell32 comdlg32 dbghelp)

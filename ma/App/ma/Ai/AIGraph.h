@@ -26,6 +26,7 @@
 #ifndef _AIGRAPH_H_
 #define _AIGRAPH_H_ 1
 
+#include "fptr32.h"
 #include "fmath.h"
 
 
@@ -447,18 +448,18 @@ protected:
 	u16			m_nMaxVerts;
 	u16			m_nMaxPoi;
 	u16			m_nNumHazardNames;
-	GraphVert	*m_paVerts;
-	CGraphPoi	*m_paPoi;
+	FPtr32<GraphVert>	m_paVerts;		// FPtr32: this object is read straight from the .gt file (console-port branch)
+	FPtr32<CGraphPoi>	m_paPoi;
 	union
 	{
 		BOOL		m_bMemoryOwner;			//not used if editor isn't enabled, but class structure is unchanged
-		CAIGraphDataAccess* m_pAIGraphDataAccess;
+		FPtr32<CAIGraphDataAccess> m_pAIGraphDataAccess;
 	};
-	void*		m_pVertAllocBuff;		//dynamic array space for the vert array
-	void*		m_pPoiAllocBuff;		//dynamic array space for the poi array
+	FPtr32<void>	m_pVertAllocBuff;		//dynamic array space for the vert array
+	FPtr32<void>	m_pPoiAllocBuff;		//dynamic array space for the poi array
 #define MAX_HAZARD_NAME_LEN 64
 
-	char**		m_papszHazardNames;
+	FPtr32< FPtr32<char> >	m_papszHazardNames;	// the name-pointer array is in the file too
 
 #if AIGRAPH_EDITOR_ENABLED==1
 public:

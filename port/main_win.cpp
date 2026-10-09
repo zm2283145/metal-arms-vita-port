@@ -250,6 +250,20 @@ static void _FangPrintf( cchar *pszFormat, FANG_VA_LIST Args )
 // instead, so a real run always produces a real diagnosis.
 // ---------------------------------------------------------------------------
 
+// Console-port branch: the same crash/stall logging on the x64 build (/LARGEADDRESSAWARE:NO keeps
+// every address below 2 GB there, so the DWORD address arrays below stay valid).
+#if defined(_M_X64)
+	#define PORT_CTX_PC(c) (c).Rip
+	#define PORT_CTX_FP(c) (c).Rbp
+	#define PORT_CTX_SP(c) (c).Rsp
+	#define PORT_STACKWALK_MACHINE IMAGE_FILE_MACHINE_AMD64
+#else
+	#define PORT_CTX_PC(c) (c).Eip
+	#define PORT_CTX_FP(c) (c).Ebp
+	#define PORT_CTX_SP(c) (c).Esp
+	#define PORT_STACKWALK_MACHINE IMAGE_FILE_MACHINE_I386
+#endif
+
 // Log a symbolized call stack from a captured context (needs the .pdb next to the exe).
 static void _LogStack( CONTEXT Ctx, int nMaxFrames )
 {
@@ -264,13 +278,13 @@ static void _LogStack( CONTEXT Ctx, int nMaxFrames )
 
 	STACKFRAME64 Frame;
 	memset( &Frame, 0, sizeof(Frame) );
-	Frame.AddrPC.Offset = Ctx.Eip;		Frame.AddrPC.Mode = AddrModeFlat;
-	Frame.AddrFrame.Offset = Ctx.Ebp;	Frame.AddrFrame.Mode = AddrModeFlat;
-	Frame.AddrStack.Offset = Ctx.Esp;	Frame.AddrStack.Mode = AddrModeFlat;
+	Frame.AddrPC.Offset = PORT_CTX_PC(Ctx);		Frame.AddrPC.Mode = AddrModeFlat;
+	Frame.AddrFrame.Offset = PORT_CTX_FP(Ctx);	Frame.AddrFrame.Mode = AddrModeFlat;
+	Frame.AddrStack.Offset = PORT_CTX_SP(Ctx);	Frame.AddrStack.Mode = AddrModeFlat;
 
 	for( int i = 0; i < nMaxFrames; i++ )
 	{
-		if( !StackWalk64( IMAGE_FILE_MACHINE_I386, hProcess, GetCurrentThread(), &Frame, &Ctx, NULL, SymFunctionTableAccess64, SymGetModuleBase64, NULL ) ) break;
+		if( !StackWalk64( PORT_STACKWALK_MACHINE, hProcess, GetCurrentThread(), &Frame, &Ctx, NULL, SymFunctionTableAccess64, SymGetModuleBase64, NULL ) ) break;
 		if( Frame.AddrPC.Offset == 0 ) break;
 
 		char aSymBuf[sizeof(SYMBOL_INFO) + 256];
@@ -387,7 +401,7 @@ static DWORD WINAPI _StallWatchdog( void * )
 			Ctx.ContextFlags = CONTEXT_CONTROL;
 			if( GetThreadContext( hThread, &Ctx ) )
 			{
-				nAddr = _CopyFrameChain( Ctx.Eip, Ctx.Ebp, anAddr, 40 );
+				nAddr = _CopyFrameChain( (DWORD)PORT_CTX_PC(Ctx), (DWORD)PORT_CTX_FP(Ctx), anAddr, 40 );	// x64 build: process kept below 2 GB
 			}
 			ResumeThread( hThread );
 		}
@@ -588,13 +602,13 @@ static LONG WINAPI _CrashFilter( EXCEPTION_POINTERS *pEx )
 
 	CONTEXT Ctx = *pEx->ContextRecord;
 	if( pRec->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && pRec->NumberParameters >= 2 &&
-		pRec->ExceptionInformation[0] == 8 && Ctx.Eip == pRec->ExceptionInformation[1] &&
-		!IsBadReadPtr( (const void *)Ctx.Esp, sizeof(DWORD) ) )
+		pRec->ExceptionInformation[0] == 8 && PORT_CTX_PC(Ctx) == pRec->ExceptionInformation[1] &&
+		!IsBadReadPtr( (const void *)PORT_CTX_SP(Ctx), sizeof(ULONG_PTR) ) )
 	{
 		// A call through a bad pointer: the caller's return address is on top of the stack.
 		_Log( "    (bad call target; unwinding from the return address)\n" );
-		Ctx.Eip = *(const DWORD *)Ctx.Esp;
-		Ctx.Esp += sizeof(DWORD);
+		PORT_CTX_PC(Ctx) = *(const ULONG_PTR *)PORT_CTX_SP(Ctx);
+		PORT_CTX_SP(Ctx) += sizeof(ULONG_PTR);
 	}
 	_LogStack( Ctx, 40 );
 
