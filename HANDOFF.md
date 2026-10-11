@@ -1,3 +1,6 @@
+> **Console work (PS5 app, PS Vita, POSIX/OpenGL, Xbox data, movies): read `HANDOFF-CONSOLE.md` first.**
+> This file covers the Windows PC port.
+
 ## 2026-10-06: Night Sneak fabricator exit
 
 A known intruder reproduced the upper fabricator trap: alarm combat replaced the
