@@ -30,6 +30,7 @@
 
 #if FANG_WINGC
 #include "gcaudio.h"
+#include "xbaudio.h"
 #endif
 
 #include <dsound.h>
@@ -317,6 +318,7 @@ static void _ReleaseCodec( void )
 	}
 #if FANG_WINGC
 	gcaudio_Uninit();
+	xbaudio_Uninit();
 #endif
 }
 
@@ -1068,8 +1070,13 @@ static BOOL _BankLoadCallback( FResHandle_t hRes, void *pLoadedBase, u32 nLoaded
 		return FALSE;
 	}
 
-	// The converted bank keeps the Windows layout: bank, waves, PCM formats, then PCM.
-	FDataWvbFile_Bank_t *poConvertedBank = gcaudio_ConvertBank( pLoadedBase, nLoadedBytes, pszResName );
+	// The converted bank keeps the Windows layout: bank, waves, PCM formats, then PCM. The Xbox bank of
+	// the same name is used when the Xbox data is installed (xbaudio.h).
+	FDataWvbFile_Bank_t *poConvertedBank = xbaudio_LoadBank( pszResName );
+	if( ! poConvertedBank )
+	{
+		poConvertedBank = gcaudio_ConvertBank( pLoadedBase, nLoadedBytes, pszResName );
+	}
 	if( ! poConvertedBank )
 	{
 		return FALSE;
@@ -4390,7 +4397,18 @@ static BOOL _LoadStream( _StreamJob_t *pJob )
 	DWORD uRead = 0;
 	const BOOL bRead = pFile && ReadFile( hFile, pFile, uFileBytes, &uRead, NULL ) && ( uRead == uFileBytes );
 	CloseHandle( hFile );
-	if( ( ! bRead ) || ( ! gcaudio_ReadStreamHeader( pFile, uFileBytes, uFileBytes, &pJob->oInfo ) ) )
+	XBAudioStreamInfo_t oXbInfo;
+	const BOOL bXbox = bRead && xbaudio_ReadStreamHeader( pFile, uFileBytes, uFileBytes, &oXbInfo );
+	if( bXbox )
+	{
+		// The stream code only uses the channel count, rate and length from the GameCube info.
+		fang_MemZero( &pJob->oInfo, sizeof( pJob->oInfo ) );
+		pJob->oInfo.nChannels          = oXbInfo.nChannels;
+		pJob->oInfo.nRate              = oXbInfo.nRate;
+		pJob->oInfo.nSamplesPerChannel = oXbInfo.nSamplesPerChannel;
+		pJob->oInfo.fSeconds           = oXbInfo.fSeconds;
+	}
+	if( ( ! bRead ) || ( ! bXbox && ! gcaudio_ReadStreamHeader( pFile, uFileBytes, uFileBytes, &pJob->oInfo ) ) )
 	{
 		DEVPRINTF( "[ FAUDIO ] Error %u: \"%s\" is not a GameCube stream this port plays !!!\n", __LINE__, pJob->szPath );
 		free( pFile );
@@ -4433,7 +4451,8 @@ static BOOL _LoadStream( _StreamJob_t *pJob )
 		free( pFile );
 		return FALSE;
 	}
-	const BOOL bDecoded = gcaudio_DecodeStream( pFile, uFileBytes, &pJob->oInfo, (s16 *)pPcm, &pJob->nCancel );
+	const BOOL bDecoded = bXbox ? xbaudio_DecodeStream( pFile, uFileBytes, &oXbInfo, (s16 *)pPcm, &pJob->nCancel )
+								: gcaudio_DecodeStream( pFile, uFileBytes, &pJob->oInfo, (s16 *)pPcm, &pJob->nCancel );
 	pJob->poDSBuffer->Unlock( pPcm, uPcmBytes, NULL, 0 );
 	free( pFile );
 	pJob->uBufferBytes = oDescription.dwBufferBytes;
@@ -4637,6 +4656,7 @@ CFAudioStream *CFAudioStream::Create( cchar *pszName, BOOL bWillBeUsedForMusic/*
 		return NULL;
 	}
 	fang_MemZero( pJob, sizeof( *pJob ) );
+	if( ! xbaudio_GetStreamPath( pszName, pJob->szPath, sizeof( pJob->szPath ) ) )	// the Xbox stream when installed
 	_snprintf( pJob->szPath, sizeof( pJob->szPath ), "%s%s.wvs", Fang_ConfigDefs.pszFile_GameRootPathName ? Fang_ConfigDefs.pszFile_GameRootPathName : "", pszName );
 	pJob->szPath[ sizeof( pJob->szPath ) - 1 ] = 0;
 	_snprintf( pJob->szName, sizeof( pJob->szName ) - 1, "%s", pszName );

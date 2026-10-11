@@ -66,14 +66,28 @@ endfunction()
 add_library(smallamx STATIC ma/Lib/SmallAMX/amx.c ma/Lib/SmallAMX/amxcons.c ma/Lib/SmallAMX/amxcore.c)
 ma_posix_settings(smallamx)
 
+# Movies: with MA_FFMPEG_PREFIX (a minimal static FFmpeg from tools/ffmpeg/build_ffmpeg.sh) the Bink
+# calls play through FFmpeg's Bink decoder (port/portable/bink_ffmpeg.cpp); without it they fail and
+# the game skips its movies (bink_null.cpp).
+set(MA_FFMPEG_PREFIX "" CACHE PATH "Static FFmpeg (bink demuxer and decoders) for movie playback")
+if(MA_FFMPEG_PREFIX)
+    set(MA_BINK_SOURCE port/portable/bink_ffmpeg.cpp)
+    set(MA_FFMPEG_LIBS ${MA_FFMPEG_PREFIX}/lib/libavformat.a ${MA_FFMPEG_PREFIX}/lib/libavcodec.a ${MA_FFMPEG_PREFIX}/lib/libavutil.a)
+else()
+    set(MA_BINK_SOURCE port/portable/bink_null.cpp)
+    set(MA_FFMPEG_LIBS)
+endif()
 add_library(fang2 STATIC ${FANG2_SOURCES}
-    port/portable/fptr32.cpp port/portable/low_arena.cpp port/portable/bink_null.cpp
-    port/compat/d3d8_compat.cpp port/gcaudio.cpp port/gcdata.cpp port/gcmesh.cpp
+    port/portable/fptr32.cpp port/portable/low_arena.cpp ${MA_BINK_SOURCE}
+    port/compat/d3d8_compat.cpp port/gcaudio.cpp port/xbaudio.cpp port/gcdata.cpp port/gcmesh.cpp
     port/pc_input.cpp port/pc_display.cpp)
 ma_posix_settings(fang2)
-# RAD's headers only know Windows/Mac; the null Bink layer and the movie code see the Win32 branch.
-set_source_files_properties(port/portable/bink_null.cpp ma/Lib/Fang2/dx/fdx8movie2.cpp PROPERTIES COMPILE_DEFINITIONS "WIN32;__stdcall=")
-target_link_libraries(fang2 PUBLIC smallamx)
+# RAD's headers only know Windows/Mac; the Bink layer and the movie code see the Win32 branch.
+set_source_files_properties(${MA_BINK_SOURCE} ma/Lib/Fang2/dx/fdx8movie2.cpp PROPERTIES COMPILE_DEFINITIONS "WIN32;__stdcall=")
+if(MA_FFMPEG_PREFIX)
+    set_source_files_properties(port/portable/bink_ffmpeg.cpp PROPERTIES INCLUDE_DIRECTORIES ${MA_FFMPEG_PREFIX}/include)
+endif()
+target_link_libraries(fang2 PUBLIC smallamx ${MA_FFMPEG_LIBS})
 
 set(MA_GAME_SOURCES ${MA_SOURCES})
 list(FILTER MA_GAME_SOURCES EXCLUDE REGEX "^ma/App/ma/win/")
@@ -146,7 +160,7 @@ if(PS5APP)
             "Metal Arms: Glitch in the System"
             $<TARGET_OBJECTS:ma_ps5app_main>
             $<TARGET_FILE:ma_game> $<TARGET_FILE:fang2> $<TARGET_FILE:smallamx>
-            $<TARGET_FILE:ma_posix> $<TARGET_FILE:ma_gl>
+            $<TARGET_FILE:ma_posix> $<TARGET_FILE:ma_gl> ${MA_FFMPEG_LIBS}
         COMMAND_EXPAND_LISTS
         DEPENDS ma_ps5app_main ma_game fang2 smallamx ma_posix ma_gl
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}

@@ -312,6 +312,10 @@ void _MixerMain()
 			float s = mix[i] * 32767.0f;
 			out[i] = (int16_t)( s > 32767.0f ? 32767 : ( s < -32768.0f ? -32768 : (int)s ) );
 		}
+		// Test aid: MA_PORT_AUDIO_RAW=<file> also writes the mix there (48 kHz stereo s16le).
+		static FILE *s_pRaw = nullptr; static bool s_bRawTried = false;
+		if( !s_bRawTried ) { s_bRawTried = true; if( const char *e = getenv( "MA_PORT_AUDIO_RAW" ) ) s_pRaw = fopen( e, "wb" ); }
+		if( s_pRaw ) { fwrite( out.data(), 2, out.size(), s_pRaw ); fflush( s_pRaw ); }
 		// A blocking sink paces the mixer itself; otherwise keep wall-clock time.
 		if( !pfn || !pfn( pUser, out.data(), kBlockFrames ) )
 		{
