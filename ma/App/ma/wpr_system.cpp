@@ -5098,7 +5098,7 @@ static void _PcMainMenuArtItem( s32 nItem, const _PcMenuPiece_t *pPieces, f32 fB
 			Highlight.fBiPolarUnitX = 0.5f * (fMinX + fMaxX) / fHalfXRes;
 			Highlight.fBiPolarUnitY = 0.5f * (fMinY + fMaxY) / fHalfYRes;
 			Highlight.fDrawZ = 1.0f + WPR_DATATYPES_LAYER_Z;
-			Highlight.fScale = 1.15f;
+			Highlight.fScale = 1.15f * fScaleMultiplier;	// see _MainMenu_DrawOrtho
 			wpr_drawutils_DrawMesh_WithRot( &Highlight, fScaleMultiplier, fHalfXRes, fHalfYRes, 0, 0, 0 );
 		}
 	}
@@ -5140,6 +5140,11 @@ static void _MainMenu_DrawOrtho( f32 fScaleMultiplier, f32 fHalfXRes, f32 fHalfY
 		Layout.fBiPolarUnitY = pCurrent->fBiPolarUnitY;
 		Layout.fDrawZ = pCurrent->fDrawZ + WPR_DATATYPES_LAYER_Z;
 		Layout.fScale = pCurrent->fScale; 
+#if defined(MA_PC_INPUT)
+		// The entry meshes are drawn scaled by the resolution multiplier (wpr_drawutils_DrawMesh_XlatOnly)
+		// but DrawMesh_WithRot does not apply it: at anything above 640 wide the highlight shrank.
+		Layout.fScale *= fScaleMultiplier;
+#endif
 				
 		wpr_drawutils_DrawMesh_WithRot( &Layout, 
 			fScaleMultiplier, fHalfXRes, fHalfYRes, 

@@ -22,6 +22,7 @@
 #include "gl_platform.h"
 #include "sm1_glsl.h"
 
+#include <vector>
 #include <algorithm>
 #include <unordered_map>
 #include <map>
@@ -39,14 +40,22 @@ namespace {
 const PortGLPlatform *g_pPlat;
 class GLDevice;
 GLDevice *g_pDevice;
-bool g_bTrace = false;			// MA_PORT_GL_TRACE: log GL errors after each draw
+bool g_bTrace = false;
+// Activity counters a platform watchdog can report (port/vita/platform_vita.cpp): draws, shader
+// stages compiled, programs linked, presents, texture levels uploaded, ms spent compiling/linking.
+extern "C" { volatile unsigned g_anGLCount[8]; }			// MA_PORT_GL_TRACE: log GL errors after each draw
 
 void _Log( const char *fmt, ... ) __attribute__(( format( printf, 1, 2 ) ));
+extern "C" void port_ConsoleLogHook( const char *psz ) __attribute__(( weak ));
 void _Log( const char *fmt, ... )
 {
+	char sz[4096];
 	va_list a; va_start( a, fmt );
-	fprintf( stderr, "[gl] " ); vfprintf( stderr, fmt, a );
+	snprintf( sz, sizeof(sz), "[gl] " );
+	vsnprintf( sz + 5, sizeof(sz) - 5, fmt, a );
 	va_end( a );
+	if( port_ConsoleLogHook ) port_ConsoleLogHook( sz );
+	else fputs( sz, stderr );
 }
 
 // Logs a message once per distinct text.
@@ -206,16 +215,24 @@ struct GLBuf : GpuObject
 {
 	GLuint id = 0;
 	size_t nSize = 0;
+	bool bDynamic = false;			// rewritten after its first use: drawn from the streaming ring
+	uint32_t nSeenVersion = 0;
 	~GLBuf() override { if( id ) glDeleteBuffers_( 1, &id ); }
 };
 
 struct Program
 {
 	GLuint id = 0;
-	GLint locVSC = -1, locPSC = -1, locBgra = -1, locPosfix = -1, locAlpha = -1, locBump = -1, locTFactor = -1;
+	GLint locVSC = -1, locPSC = -1, locBgra = -1, locInCount = -1, locPosfix = -1, locAlpha = -1, locBump = -1, locTFactor = -1;
 	GLint locWvp = -1, locWv = -1, locVp = -1, locTexm = -1, locPointScale = -1, locStageConst = -1, locPointInfo = -1;
 	uint32_t nVSConstVer = 0, nPSConstVer = 0;
+	int nVSConstCount = 96;			// size of the translated shader's vc[] array
 	bool bVSWritesPsize = false;
+	bool bSkip = false;				// MA_PORT_GL_SKIP diagnostics
+	// Last values sent per uniform (see SetU): an unchanged uniform is not sent again. vitaGL copies a
+	// program's whole uniform block on every draw after any glUniform call, so this matters there.
+	enum { U_BGRA, U_INCOUNT, U_POSFIX, U_POINTINFO, U_ALPHA, U_BUMP, U_TFACTOR, U_STAGECONST, U_WVP, U_WV, U_TEXM, U_VP, U_POINTSCALE, U_COUNT };
+	std::vector<float> aUCache[U_COUNT];
 };
 
 // One attribute source for a draw.
@@ -232,7 +249,36 @@ public:
 	std::map<std::string, std::string> shaderErrors;
 	std::map<uint64_t, GLuint> fbos;					// (texture id, target, level) x renderbuffer -> FBO
 	GLuint nStreamVB = 0, nStreamIB = 0, nQuadVB = 0;
-	GLuint nBlitProgram = 0; GLint nBlitLocTex = -1;
+	// Streaming rings (desktop OpenGL): dynamic vertex / index data and user-pointer draws are
+	// appended here, so no draw ever rewrites a buffer the GPU may still be reading (which stalls
+	// or copies in the driver). The ring is orphaned when it wraps.
+	struct Ring { GLuint id = 0; size_t cap = 0, off = 0; };
+	Ring ringV, ringI;
+	bool bRing = false;
+	// The vertices the current draw reads (D3D's start / min index and count), for the ring.
+	bool bRangeValid = false;
+	UINT nRangeFirst = 0, nRangeCount = 0;
+	size_t nUPBase = 0;
+	GLuint nBlitProgram = 0; GLint nBlitLocTex = -1, nBlitLocGamma = -1, nBlitLocUseGamma = -1;
+	// The game's brightness setting is a D3D gamma ramp: applied in the present blit via a lookup texture.
+	GLuint nGammaTex = 0;
+	bool bGammaDirty = false, bGammaIdentity = true;
+	BYTE abGamma[256 * 4];
+	void SetGammaRamp( UINT, DWORD, const D3DGAMMARAMP *p ) override
+	{
+		if( !p ) return;
+		bGammaIdentity = true;
+		for( int i = 0; i < 256; i++ )
+		{
+			abGamma[i * 4 + 0] = (BYTE)( p->red[i] >> 8 ); abGamma[i * 4 + 1] = (BYTE)( p->green[i] >> 8 );
+			abGamma[i * 4 + 2] = (BYTE)( p->blue[i] >> 8 ); abGamma[i * 4 + 3] = 255;
+			if( abGamma[i * 4] != i || abGamma[i * 4 + 1] != i || abGamma[i * 4 + 2] != i ) bGammaIdentity = false;
+		}
+		bGammaDirty = true;
+	}
+	// Components each vertex input really has (1-4). Shaders fill the rest with 0, 0, 1 themselves:
+	// vitaGL leaves a short attribute's missing components undefined instead of (0, 0, 1).
+	float afInCount[16] = {};
 	std::string vsPrelude, fsPrelude;	// #version and the GLSL 1.x -> 3.30 core mapping
 	bool bES, bCore;
 	int nDrawableW = 0, nDrawableH = 0;
@@ -270,6 +316,14 @@ public:
 		else vsPrelude = fsPrelude = "#version 120\n";
 		glGenBuffers_( 1, &nStreamVB );
 		glGenBuffers_( 1, &nStreamIB );
+		bRing = !bES && !getenv( "MA_PORT_GL_NORING" );
+		if( bRing )
+		{
+			glGenBuffers_( 1, &ringV.id ); ringV.cap = 16u << 20;
+			glGenBuffers_( 1, &ringI.id ); ringI.cap = 4u << 20;
+			BindArrayBuffer( ringV.id ); glBufferData_( GL_ARRAY_BUFFER, (GLsizeiptr)ringV.cap, nullptr, GL_STREAM_DRAW );
+			BindElementBuffer( ringI.id ); glBufferData_( GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)ringI.cap, nullptr, GL_STREAM_DRAW );
+		}
 		if( glGenVertexArrays_ && glBindVertexArray_ ) { GLuint vao; glGenVertexArrays_( 1, &vao ); glBindVertexArray_( vao ); }
 		if( !bES )
 		{
@@ -380,7 +434,13 @@ public:
 				if( ver != s->nVersion )
 				{
 					if( !bTouched ) { BindUnit( nUnitForUpload, g->target, g->id ); bTouched = true; }
-					Upload( s, tgt, lvl, lvl + 1 == g->nLevels );
+					if( bES && glGenerateMipmap_ && g->target == GL_TEXTURE_2D && g->nLevels > 1 )
+					{
+						// vitaGL ignores the data of levels above 0 (it rebuilds the chain from level 0 on
+						// every such call, and the result samples wrong): level 0 plus a generated chain.
+						if( lvl == 0 ) { Upload( s, tgt, 0, false ); glGenerateMipmap_( GL_TEXTURE_2D ); }
+					}
+					else Upload( s, tgt, lvl, lvl + 1 == g->nLevels );
 					ver = s->nVersion;
 				}
 			}
@@ -399,6 +459,7 @@ public:
 		GLenum fmt, type;
 		_ConvertLevel( s->desc.Format, s->mem.data(), s->nPitch, s->desc.Width, s->desc.Height, buf, &fmt, &type );
 		glTexImage2D_( tgt, (GLint)lvl, fmt, (GLsizei)s->desc.Width, (GLsizei)s->desc.Height, 0, fmt, type, buf.data() );
+		g_anGLCount[4]++;
 		if( !bES || !bLast || type != GL_UNSIGNED_BYTE ) return;
 		UINT w = s->desc.Width, h = s->desc.Height;
 		while( w > 1 || h > 1 )
@@ -427,10 +488,18 @@ public:
 		if( g->bSampInit && !memcmp( g->aSamp, s, sizeof(g->aSamp) ) ) return;
 		const DWORD *o = g->aSamp;
 		const bool bInit = !g->bSampInit;
-		auto Addr = []( DWORD a ) -> GLint
+		// Border addressing (the projected shadow and flashlight passes: outside the projection the
+		// border colour, not the edge texels smeared across the world) needs desktop OpenGL.
+		const bool bBorderOk = !bES && glTexParameterfv_;
+		auto Addr = [bBorderOk]( DWORD a ) -> GLint
 		{
-			switch( a ) { case D3DTADDRESS_MIRROR: return GL_MIRRORED_REPEAT; case D3DTADDRESS_CLAMP: case D3DTADDRESS_MIRRORONCE: return GL_CLAMP_TO_EDGE; case D3DTADDRESS_BORDER: return GL_CLAMP_TO_EDGE; default: return GL_REPEAT; }
+			switch( a ) { case D3DTADDRESS_MIRROR: return GL_MIRRORED_REPEAT; case D3DTADDRESS_CLAMP: case D3DTADDRESS_MIRRORONCE: return GL_CLAMP_TO_EDGE; case D3DTADDRESS_BORDER: return bBorderOk ? GL_CLAMP_TO_BORDER : GL_CLAMP_TO_EDGE; default: return GL_REPEAT; }
 		};
+		if( bBorderOk && ( bInit || o[D3DSAMP_BORDERCOLOR] != s[D3DSAMP_BORDERCOLOR] ) )
+		{
+			float c[4]; ColorToVec( s[D3DSAMP_BORDERCOLOR], c );
+			glTexParameterfv_( g->target, GL_TEXTURE_BORDER_COLOR, c );
+		}
 		if( bInit || o[D3DSAMP_ADDRESSU] != s[D3DSAMP_ADDRESSU] ) glTexParameteri_( g->target, GL_TEXTURE_WRAP_S, Addr( s[D3DSAMP_ADDRESSU] ) );
 		if( bInit || o[D3DSAMP_ADDRESSV] != s[D3DSAMP_ADDRESSV] ) glTexParameteri_( g->target, GL_TEXTURE_WRAP_T, Addr( s[D3DSAMP_ADDRESSV] ) );
 		if( bInit || o[D3DSAMP_MAGFILTER] != s[D3DSAMP_MAGFILTER] ) glTexParameteri_( g->target, GL_TEXTURE_MAG_FILTER, s[D3DSAMP_MAGFILTER] == D3DTEXF_POINT ? GL_NEAREST : GL_LINEAR );
@@ -570,21 +639,28 @@ public:
 	// ---- shaders and programs ---------------------------------------------
 	GLuint CompileStage( GLenum type, const std::string &key, const std::string &src )
 	{
+		g_anGLCount[1]++;
 		auto it = shaders.find( key );
 		if( it != shaders.end() ) return it->second;
 		if( const char *pszDump = getenv( "MA_PORT_GL_DUMP" ) )
 		{
 			// Test aid: every program stage as a file (glslangValidator can check them).
 			char sz[512];
-			snprintf( sz, sizeof(sz), "%s/%03zu.%s", pszDump, shaders.size(), type == GL_VERTEX_SHADER ? "vert" : "frag" );
+			std::string kk = key.substr( 0, 60 ); for( char &c : kk ) if( !isalnum( (unsigned char)c ) ) c = '_';
+			snprintf( sz, sizeof(sz), "%s/%03zu_%s.%s", pszDump, shaders.size(), kk.c_str(), type == GL_VERTEX_SHADER ? "vert" : "frag" );
 			if( FILE *f = fopen( sz, "w" ) ) { fprintf( f, "%s", src.c_str() ); fclose( f ); }
 		}
 		GLuint s = glCreateShader_( type );
 		const char *p = src.c_str();
+		const unsigned nPhase = type == GL_VERTEX_SHADER ? 10 : 20;
+		g_anGLCount[6] = nPhase + 1;
 		glShaderSource_( s, 1, &p, nullptr );
+		g_anGLCount[6] = nPhase + 2;
 		glCompileShader_( s );
+		g_anGLCount[6] = nPhase + 3;
 		GLint ok = 0;
 		glGetShaderiv_( s, GL_COMPILE_STATUS, &ok );
+		g_anGLCount[6] = nPhase + 4;
 		if( !ok )
 		{
 			char log[4096] = {};
@@ -598,7 +674,8 @@ public:
 	}
 
 	// The stage interface (sm1_glsl.h): two colours and four texture coordinates.
-	static const char *VaryingDecls() { return "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3;\n"; }
+	// One declaration per line: vitaGL's GLSL translator binds a varying by reading "type name;".
+	static const char *VaryingDecls() { return "varying vec4 vd0;\nvarying vec4 vd1;\nvarying vec4 vt0;\nvarying vec4 vt1;\nvarying vec4 vt2;\nvarying vec4 vt3;\n"; }
 
 	std::string VSEpilogue( bool bWritesPsize )
 	{
@@ -612,8 +689,21 @@ public:
 	{
 		return "uniform vec4 u_alphatest;\nvoid main() {\n\tvec4 c = clamp( d3d_ps(), 0.0, 1.0 );\n"
 			"\tfloat a = floor( c.a * 255.0 + 0.5 ), r = u_alphatest.y, f = u_alphatest.x;\n"
-			"\tbool pass = f > 7.5 || ( f > 6.5 ? a >= r : f > 5.5 ? a != r : f > 4.5 ? a > r : f > 3.5 ? a <= r : f > 2.5 ? a == r : f > 1.5 ? a < r : false );\n"
-			"\tif( !pass ) discard;\n\tgl_FragColor = c;\n}\n";
+			"\tbool d3d_pass = f > 7.5 || ( f > 6.5 ? a >= r : f > 5.5 ? a != r : f > 4.5 ? a > r : f > 3.5 ? a <= r : f > 2.5 ? a == r : f > 1.5 ? a < r : false );\n"
+			"\tif( !d3d_pass ) discard;\n\tgl_FragColor = c;\n}\n";
+	}
+
+	// Which texture coordinates a vertex shader writes as projective (Sm1Info::nTexQMask), cached.
+	std::unordered_map<int, uint32_t> mapVSTexQ;
+	uint32_t VSTexQMask( const MemVS *pVS )
+	{
+		auto it = mapVSTexQ.find( pVS->nId );
+		if( it != mapVSTexQ.end() ) return it->second;
+		std::string src, err;
+		Sm1Info info;
+		const uint32_t m = sm1_Translate( (const uint32_t *)pVS->code.data(), 0, 0, &src, &info, &err ) ? info.nTexQMask : 0;
+		mapVSTexQ[pVS->nId] = m;
+		return m;
 	}
 
 	// Fixed-function vertex program for the current FVF / declaration and texture stage state.
@@ -632,14 +722,16 @@ public:
 	{
 		uint32_t present = 0;
 		for( auto &e : elems ) present |= 1u << e.nReg;
-		std::string s = "uniform mat4 u_wvp, u_wv;\nuniform mat4 u_texm[8];\nuniform vec4 u_vp;\nuniform vec4 u_bgra[4];\nuniform vec4 u_pointscale;\n";
+		std::string s = "uniform mat4 u_wvp, u_wv;\nuniform mat4 u_texm[8];\nuniform vec4 u_vp;\nuniform vec4 u_bgra[4];\nuniform vec4 u_incount[4];\nuniform vec4 u_pointscale;\n";
+		s += "vec4 d3d_fill( vec4 v, float n ) { return vec4( v.x, n > 1.5 ? v.y : 0.0, n > 2.5 ? v.z : 0.0, n > 3.5 ? v.w : 1.0 ); }\n";
+		s += "vec4 d3d_tcpad( vec4 v, float n ) { return n < 1.5 ? vec4( v.x, 1.0, 0.0, 0.0 ) : n < 2.5 ? vec4( v.xy, 1.0, 0.0 ) : n < 3.5 ? vec4( v.xyz, 1.0 ) : v; }\n";
 		s += VaryingDecls();
 		for( int i = 0; i < 16; i++ ) if( present & ( 1u << i ) ) s += "attribute vec4 d3d_in" + std::to_string( i ) + ";\n";
 		s += "void d3d_vs( out vec4 d3d_pos, out float d3d_psize ) {\n";
 		auto In = [&]( int r ) -> std::string
 		{
 			char sz[128];
-			snprintf( sz, sizeof(sz), "mix(d3d_in%d, d3d_in%d.zyxw, u_bgra[%d].%c)", r, r, r / 4, "xyzw"[r % 4] );
+			snprintf( sz, sizeof(sz), "d3d_fill(mix(d3d_in%d, d3d_in%d.zyxw, u_bgra[%d].%c), u_incount[%d].%c)", r, r, r / 4, "xyzw"[r % 4], r / 4, "xyzw"[r % 4] );
 			return sz;
 		};
 		s += "\tvec4 pos = " + std::string( ( present & 1 ) ? "d3d_in0" : "vec4(0.0, 0.0, 0.0, 1.0)" ) + ";\n";
@@ -661,8 +753,18 @@ public:
 			if( gen == D3DTSS_TCI_CAMERASPACEPOSITION ) tc = "( u_wv * pos )";
 			else if( gen == D3DTSS_TCI_CAMERASPACENORMAL ) tc = "vec4( nrm, 1.0 )";
 			else if( gen == D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR ) tc = "vec4( reflect( normalize( ( u_wv * pos ).xyz ), nrm ), 1.0 )";
-			else tc = ( present & ( 1u << ( 7 + idx ) ) ) ? "d3d_in" + std::to_string( 7 + idx ) : "vec4( 0.0, 0.0, 0.0, 1.0 )";
 			const DWORD ttf = aTss[i][D3DTSS_TEXTURETRANSFORMFLAGS];
+			if( !tc.empty() ) {}
+			else if( !( present & ( 1u << ( 7 + idx ) ) ) ) tc = "vec4( 0.0, 0.0, 0.0, 1.0 )";
+			else
+			{
+				// D3D pads an n-component coordinate with 1.0 in component n+1 before the texture
+				// transform (a 2D transform's translation is its third row); untransformed, as d3d_fill.
+				const int r = 7 + (int)idx;
+				char sz[160];
+				snprintf( sz, sizeof(sz), "%s(d3d_in%d, u_incount[%d].%c)", ( ttf & 0xFF ) != D3DTTFF_DISABLE ? "d3d_tcpad" : "d3d_fill", r, r / 4, "xyzw"[r % 4] );
+				tc = sz;
+			}
 			if( ( ttf & 0xFF ) != D3DTTFF_DISABLE ) tc = "( u_texm[" + std::to_string( i ) + "] * " + tc + " )";
 			s += "\tvt" + std::to_string( i ) + " = " + tc + ";\n";
 		}
@@ -832,24 +934,79 @@ public:
 					if( apTex[i]->GetType() == D3DRTYPE_TEXTURE ) ((MemTexture *)apTex[i])->GetLevelDesc( 0, &d );
 					else if( apTex[i]->GetType() == D3DRTYPE_CUBETEXTURE ) ((MemCube *)apTex[i])->GetLevelDesc( 0, &d );
 					if( _IsSignedFormat( d.Format ) ) nSigned |= 1u << i;
+					const DWORD ttf = aTss[i][D3DTSS_TEXTURETRANSFORMFLAGS];
+					if( ( ttf & D3DTTFF_PROJECTED ) && apTex[i]->GetType() == D3DRTYPE_TEXTURE )
+					{
+						const DWORD n = ttf & 0xFF;
+						nSigned |= 1u << ( ( n == 2 ? 16 : n == 3 ? 12 : 8 ) + i );
+					}
 				}
+			if( pVS )
+			{
+				// Projective oTn: divide by w in the pixel stage (lights' projected textures). Not for
+				// border-addressed stages: the shadow-casting pass (fdx8shadow.cpp) - its divided
+				// result smears across the scene, and the PC game never showed those shadows.
+				uint32_t q = VSTexQMask( pVS ) & 0xF;
+				for( int i = 0; i < 4; i++ ) if( aSamp[i][D3DSAMP_ADDRESSU] == D3DTADDRESS_BORDER ) q &= ~( 1u << i );
+				nSigned |= q << 8;
+			}
 			psKey = "p" + std::to_string( pPS->nId ) + ":" + std::to_string( nCube ) + ":" + std::to_string( nSigned );
 		}
 		else psKey = FFPixelKey( nFFStages, bSprite );
 		if( pVS ) vsKey = "v" + std::to_string( pVS->nId );
 		else vsKey = FFVertexKey( elems, bRhw, pPS ? 8 : std::max( nFFStages, 1 ), &bWritesPsize );
+		// MA_PORT_GL_DEBUGCOLOR=1 (diagnostics): every pixel shows which shader kinds drew it -
+		// red = fixed-function pixel stage, green = translated pixel shader, blue added = translated vertex shader.
+		static const bool s_bDebugColor = getenv( "MA_PORT_GL_DEBUGCOLOR" ) != nullptr;
+		std::string psDebug;
+		if( s_bDebugColor )
+		{
+			psKey += pVS ? "#dv" : "#df";
+			char sz[160];
+			snprintf( sz, sizeof(sz), "\tgl_FragColor = vec4( %s, %s, %s, 1.0 );\n}\n", pPS ? "0.0" : "1.0", pPS ? "1.0" : "0.0", pVS ? "1.0" : "0.0" );
+			psDebug = sz;
+		}
+		// MA_PORT_GL_DEBUGTC=1 (diagnostics): red/green = the first texture coordinate (fractional part),
+		// blue = the diffuse colour's blue - shows whether the vertex stage delivers coordinates.
+		// MA_PORT_GL_DEBUGID=1 (diagnostics): each program in its own flat colour, logged with its keys.
+		static const bool s_bDebugId = getenv( "MA_PORT_GL_DEBUGID" ) != nullptr;
+		if( s_bDebugId && psDebug.empty() )
+		{
+			const std::string k = vsKey + "|" + psKey;
+			uint32_t hsh = 2166136261u;
+			for( char c : k ) hsh = ( hsh ^ (uint8_t)c ) * 16777619u;
+			const int r = 40 + ( hsh & 0xFF ) * 215 / 255, g = 40 + ( ( hsh >> 8 ) & 0xFF ) * 215 / 255, b = 40 + ( ( hsh >> 16 ) & 0xFF ) * 215 / 255;
+			psKey += "#did";
+			char sz[160];
+			snprintf( sz, sizeof(sz), "\tgl_FragColor = vec4( %.4f, %.4f, %.4f, 1.0 );\n}\n", r / 255.0, g / 255.0, b / 255.0 );
+			psDebug = sz;
+			_Log( "debug id colour %d,%d,%d = %s\n", r, g, b, k.c_str() );
+		}
+		static const bool s_bDebugTc = getenv( "MA_PORT_GL_DEBUGTC" ) != nullptr;
+		if( s_bDebugTc && psDebug.empty() )
+		{
+			psKey += "#dtc";
+			psDebug = "\tgl_FragColor = vec4( fract( vt0.x ), fract( vt0.y ), vd0.z, 1.0 );\n}\n";
+		}
 
 		const std::string key = vsKey + "|" + psKey;
 		auto it = programs.find( key );
 		if( it != programs.end() ) return it->second.id ? &it->second : nullptr;
 
 		Program &pr = programs[key];
+		if( const char *pszSkip = getenv( "MA_PORT_GL_SKIP" ) )
+		{
+			std::string sk( pszSkip ), tok; size_t a = 0;
+			while( a <= sk.size() ) { size_t b = sk.find( ';', a ); if( b == std::string::npos ) b = sk.size(); tok = sk.substr( a, b - a ); if( !tok.empty() && ( "|" + key + "|" ).find( tok ) != std::string::npos ) pr.bSkip = true; a = b + 1; }
+			_Log( "program key %s%s\n", key.c_str(), pr.bSkip ? " (skipped)" : "" );
+		}
 		Sm1Info info;
 		std::string err;
 		if( pVS )
 		{
 			if( !sm1_Translate( (const uint32_t *)pVS->code.data(), 0, 0, &vsSrc, &info, &err ) ) { _Log( "vertex shader %d: %s\n", pVS->nId, err.c_str() ); return nullptr; }
 			bWritesPsize = info.bWritesPointSize;
+			pr.nVSConstCount = std::max( info.nMaxConst + 1, 1 );
 		}
 		else vsSrc = FFVertexSource( elems, bRhw, pPS ? 8 : std::max( nFFStages, 1 ) );
 		if( pPS )
@@ -859,15 +1016,22 @@ public:
 		else psSrc = FFPixelSource( nFFStages, bSprite );
 
 		const GLuint vs = CompileStage( GL_VERTEX_SHADER, vsKey, vsPrelude + vsSrc + VSEpilogue( bWritesPsize ) );
-		const GLuint ps = CompileStage( GL_FRAGMENT_SHADER, psKey, fsPrelude + psSrc + PSEpilogue() );
+		std::string psMain = PSEpilogue();
+		if( !psDebug.empty() ) psMain = psMain.substr( 0, psMain.rfind( "\tgl_FragColor" ) ) + psDebug;
+		const GLuint ps = CompileStage( GL_FRAGMENT_SHADER, psKey, fsPrelude + psSrc + psMain );
 		if( !vs || !ps ) return nullptr;
+		g_anGLCount[6] = 31;
 		const GLuint prog = glCreateProgram_();
 		glAttachShader_( prog, vs );
 		glAttachShader_( prog, ps );
+		g_anGLCount[6] = 32;
 		for( int i = 0; i < 16; i++ ) { char sz[16]; snprintf( sz, sizeof(sz), "d3d_in%d", i ); glBindAttribLocation_( prog, (GLuint)i, sz ); }
-		glLinkProgram_( prog );
+		g_anGLCount[6] = 33;
+		{ const DWORD t0 = GetTickCount(); glLinkProgram_( prog ); g_anGLCount[2]++; g_anGLCount[5] += GetTickCount() - t0; }
+		g_anGLCount[6] = 34;
 		GLint ok = 0;
 		glGetProgramiv_( prog, GL_LINK_STATUS, &ok );
+		g_anGLCount[6] = 35;
 		if( !ok )
 		{
 			char log[4096] = {};
@@ -884,6 +1048,7 @@ public:
 		pr.locPSC = glGetUniformLocation_( prog, "pc" );
 		pr.locPointInfo = glGetUniformLocation_( prog, "u_pointinfo" );
 		pr.locBgra = glGetUniformLocation_( prog, "u_bgra" );
+		pr.locInCount = glGetUniformLocation_( prog, "u_incount" );
 		pr.locPosfix = glGetUniformLocation_( prog, "u_posfix" );
 		pr.locAlpha = glGetUniformLocation_( prog, "u_alphatest" );
 		pr.locBump = glGetUniformLocation_( prog, "u_bumpmat" );
@@ -1003,22 +1168,60 @@ public:
 		if( g->nSize != b->mem.size() )
 		{
 			glBufferData_( target, (GLsizeiptr)b->mem.size(), b->mem.data(), GL_DYNAMIC_DRAW );
+			g_anGLCount[7] += (unsigned)( b->mem.size() >> 10 );
 			g->nSize = b->mem.size();
 			b->nDirtyLo = b->nDirtyHi = 0;
 		}
 		else if( b->nDirtyHi > b->nDirtyLo )
 		{
 			glBufferSubData_( target, (GLintptr)b->nDirtyLo, (GLsizeiptr)( b->nDirtyHi - b->nDirtyLo ), b->mem.data() + b->nDirtyLo );
+			g_anGLCount[7] += ( b->nDirtyHi - b->nDirtyLo ) >> 10;
 			b->nDirtyLo = b->nDirtyHi = 0;
 		}
 		return g->id;
+	}
+
+	// Appends n bytes to a ring at an offset of at least nMinOff; returns the offset.
+	size_t RingPut( Ring &r, GLenum target, const void *p, size_t n, size_t nMinOff = 0 )
+	{
+		const size_t kAlign = 64;
+		if( target == GL_ARRAY_BUFFER ) BindArrayBuffer( r.id ); else BindElementBuffer( r.id );
+		size_t start = ( std::max( r.off, nMinOff ) + kAlign - 1 ) & ~( kAlign - 1 );
+		if( start + n > r.cap )
+		{
+			const size_t need = nMinOff + n + kAlign;
+			if( need > r.cap ) r.cap = std::max( need * 2, r.cap * 2 );
+			glBufferData_( target, (GLsizeiptr)r.cap, nullptr, GL_STREAM_DRAW );		// orphan: the GPU keeps the old storage
+			start = ( nMinOff + kAlign - 1 ) & ~( kAlign - 1 );
+		}
+		if( n ) glBufferSubData_( target, (GLintptr)start, (GLsizeiptr)n, p );
+		r.off = start + n;
+		g_anGLCount[7] += (unsigned)( n >> 10 );
+		return start;
+	}
+
+	// True for a buffer the game keeps rewriting (D3DUSAGE_DYNAMIC, or changed after it was drawn).
+	template<class B> bool IsDynamic( B *b )
+	{
+		GLBuf *g = (GLBuf *)b->pGpu;
+		if( !g ) { g = new GLBuf; glGenBuffers_( 1, &g->id ); b->pGpu = g; }
+		if( !g->bDynamic )
+		{
+			if( b->desc.Usage & D3DUSAGE_DYNAMIC ) g->bDynamic = true;
+			else if( g->nSeenVersion && g->nSeenVersion != b->nVersion ) g->bDynamic = true;
+			g->nSeenVersion = b->nVersion;
+		}
+		return g->bDynamic;
 	}
 
 	// Points the attributes at the streams (pUP: a user-pointer draw's data, already in nStreamVB).
 	bool SetupAttribs( const std::vector<VertexElem> &elems, UINT nFvfStride, INT nBaseVertex, bool bUP, UINT nUPStride, float afBgra[16] )
 	{
 		uint32_t mask = 0;
+		uint32_t nRingDone = 0;
+		size_t anRingBase[16];
 		memset( afBgra, 0, 16 * sizeof(float) );
+		for( float &f : afInCount ) f = 4.0f;
 		for( auto &e : elems )
 		{
 			GLint n; GLenum type; GLboolean norm; bool bBgra;
@@ -1028,21 +1231,44 @@ public:
 			if( bUP )
 			{
 				if( e.nStream != 0 ) continue;
-				BindArrayBuffer( nStreamVB );
+				BindArrayBuffer( bRing ? ringV.id : nStreamVB );
 				stride = (GLsizei)nUPStride;
-				base = 0;
+				base = bRing ? nUPBase : 0;
 			}
 			else
 			{
-				const Stream &st = aStreams[e.nStream & 15];
+				const int si = e.nStream & 15;
+				const Stream &st = aStreams[si];
 				if( !st.pVB ) continue;
-				SyncBuffer( (MemVB *)st.pVB, GL_ARRAY_BUFFER );
+				MemVB *vb = (MemVB *)st.pVB;
 				stride = (GLsizei)( st.nStride ? st.nStride : nFvfStride );
-				base = st.nOffset + (size_t)( (long)nBaseVertex * stride );
+				if( bRing && bRangeValid && IsDynamic( vb ) )
+				{
+					// Only the vertices this draw reads, appended to the ring; the pointer is set back by
+					// the first vertex's offset so the draw's own indices / start still apply.
+					const size_t lead = (size_t)nRangeFirst * stride;
+					if( !( nRingDone & ( 1u << si ) ) )
+					{
+						const size_t s0 = st.nOffset + ( (size_t)nBaseVertex + nRangeFirst ) * stride;
+						size_t len = (size_t)nRangeCount * stride;
+						if( s0 >= vb->mem.size() ) len = 0;
+						else if( s0 + len > vb->mem.size() ) len = vb->mem.size() - s0;
+						anRingBase[si] = RingPut( ringV, GL_ARRAY_BUFFER, vb->mem.data() + ( len ? s0 : 0 ), len, lead ) - lead;
+						nRingDone |= 1u << si;
+					}
+					else BindArrayBuffer( ringV.id );
+					base = anRingBase[si];
+				}
+				else
+				{
+					SyncBuffer( vb, GL_ARRAY_BUFFER );
+					base = st.nOffset + (size_t)( (long)nBaseVertex * stride );
+				}
 			}
 			glVertexAttribPointer_( (GLuint)e.nReg, n, type, norm, stride, (const void *)( base + e.nOffset ) );
 			mask |= 1u << e.nReg;
 			if( bBgra ) afBgra[e.nReg] = 1.0f;
+			afInCount[e.nReg] = (float)n;
 		}
 		const uint32_t changed = mask ^ nCurAttribMask;
 		for( int i = 0; i < 16; i++ )
@@ -1144,31 +1370,46 @@ public:
 			for( int j = 0; j < 4; j++ ) { float f = 0; for( int k = 0; k < 4; k++ ) f += a.m[i][k] * b.m[k][j]; r.m[i][j] = f; }
 	}
 
+	// glUniform4fv / glUniformMatrix4fv, skipped when the program already holds these values.
+	static void SetU( Program *pr, int nSlot, GLint loc, int nVec4, const float *pf, bool bMatrix = false )
+	{
+		if( loc < 0 ) return;
+		static const bool s_bNoCache = getenv( "MA_PORT_GL_NOUCACHE" ) != nullptr;
+		std::vector<float> &c = pr->aUCache[nSlot];
+		if( s_bNoCache ) c.clear();
+		const size_t n = (size_t)nVec4 * 4;
+		if( c.size() == n && !memcmp( c.data(), pf, n * sizeof(float) ) ) return;
+		c.assign( pf, pf + n );
+		if( bMatrix ) glUniformMatrix4fv_( loc, nVec4 / 4, GL_FALSE, pf );
+		else glUniform4fv_( loc, nVec4, pf );
+	}
+
 	void SetUniforms( Program *pr, const float afBgra[16], bool bRhw )
 	{
 		(void)bRhw;
-		if( pr->locVSC >= 0 && pr->nVSConstVer != nVSConstVersion ) { glUniform4fv_( pr->locVSC, 96, &afVSConst[0][0] ); pr->nVSConstVer = nVSConstVersion; }
+		if( pr->locVSC >= 0 && pr->nVSConstVer != nVSConstVersion ) { glUniform4fv_( pr->locVSC, pr->nVSConstCount, &afVSConst[0][0] ); pr->nVSConstVer = nVSConstVersion; }
 		if( pPS && pr->nPSConstVer != nPSConstVersion )
 		{
 			if( pr->locPSC >= 0 ) glUniform4fv_( pr->locPSC, 8, &afPSConst[0][0] );
 			pr->nPSConstVer = nPSConstVersion;
 		}
-		if( pr->locBgra >= 0 ) glUniform4fv_( pr->locBgra, 4, afBgra );
+		SetU( pr, Program::U_BGRA, pr->locBgra, 4, afBgra );
+		SetU( pr, Program::U_INCOUNT, pr->locInCount, 4, afInCount );
 		if( pr->locPosfix >= 0 )
 		{
 			// Half-pixel offset (D3D9 samples pixel centres at integer coordinates) and point size limits.
 			const float f[4] = { 1.0f / (float)( viewport.Width ? viewport.Width : 1 ), 1.0f / (float)( viewport.Height ? viewport.Height : 1 ), 0.0f, 0.0f };
-			glUniform4fv_( pr->locPosfix, 1, f );
+			SetU( pr, Program::U_POSFIX, pr->locPosfix, 1, f );
 		}
 		if( pr->locPointInfo >= 0 )
 		{
 			const float f[4] = { _DwordToFloat( aRenderStates[D3DRS_POINTSIZE] ), _DwordToFloat( aRenderStates[D3DRS_POINTSIZE_MIN] ), _DwordToFloat( aRenderStates[D3DRS_POINTSIZE_MAX] ), 0.0f };
-			glUniform4fv_( pr->locPointInfo, 1, f );
+			SetU( pr, Program::U_POINTINFO, pr->locPointInfo, 1, f );
 		}
 		if( pr->locAlpha >= 0 )
 		{
 			const float f[4] = { aRenderStates[D3DRS_ALPHATESTENABLE] ? (float)aRenderStates[D3DRS_ALPHAFUNC] : 8.0f, (float)( aRenderStates[D3DRS_ALPHAREF] & 255 ), 0, 0 };
-			glUniform4fv_( pr->locAlpha, 1, f );
+			SetU( pr, Program::U_ALPHA, pr->locAlpha, 1, f );
 		}
 		if( pr->locBump >= 0 )
 		{
@@ -1178,30 +1419,30 @@ public:
 				f[i * 4 + 0] = _DwordToFloat( aTss[i][D3DTSS_BUMPENVMAT00] ); f[i * 4 + 1] = _DwordToFloat( aTss[i][D3DTSS_BUMPENVMAT01] );
 				f[i * 4 + 2] = _DwordToFloat( aTss[i][D3DTSS_BUMPENVMAT10] ); f[i * 4 + 3] = _DwordToFloat( aTss[i][D3DTSS_BUMPENVMAT11] );
 			}
-			glUniform4fv_( pr->locBump, 4, f );
+			SetU( pr, Program::U_BUMP, pr->locBump, 4, f );
 		}
-		if( pr->locTFactor >= 0 ) { float f[4]; ColorToVec( aRenderStates[D3DRS_TEXTUREFACTOR], f ); glUniform4fv_( pr->locTFactor, 1, f ); }
-		if( pr->locStageConst >= 0 ) { float f[32]; for( int i = 0; i < 8; i++ ) ColorToVec( aTss[i][D3DTSS_CONSTANT], f + i * 4 ); glUniform4fv_( pr->locStageConst, 8, f ); }
+		if( pr->locTFactor >= 0 ) { float f[4]; ColorToVec( aRenderStates[D3DRS_TEXTUREFACTOR], f ); SetU( pr, Program::U_TFACTOR, pr->locTFactor, 1, f ); }
+		if( pr->locStageConst >= 0 ) { float f[32]; for( int i = 0; i < 8; i++ ) ColorToVec( aTss[i][D3DTSS_CONSTANT], f + i * 4 ); SetU( pr, Program::U_STAGECONST, pr->locStageConst, 8, f ); }
 		if( pr->locWvp >= 0 || pr->locWv >= 0 )
 		{
 			D3DMATRIX wv, wvp;
 			MatMul( aTransforms[D3DTS_WORLD], aTransforms[D3DTS_VIEW], wv );
 			MatMul( wv, aTransforms[D3DTS_PROJECTION], wvp );
 			// D3D row vectors times row-major matrices = GL column-major matrices times column vectors.
-			if( pr->locWvp >= 0 ) glUniformMatrix4fv_( pr->locWvp, 1, GL_FALSE, &wvp.m[0][0] );
-			if( pr->locWv >= 0 ) glUniformMatrix4fv_( pr->locWv, 1, GL_FALSE, &wv.m[0][0] );
+			SetU( pr, Program::U_WVP, pr->locWvp, 4, &wvp.m[0][0], true );
+			SetU( pr, Program::U_WV, pr->locWv, 4, &wv.m[0][0], true );
 		}
 		if( pr->locTexm >= 0 )
 		{
 			float f[8 * 16];
 			for( int i = 0; i < 8; i++ ) memcpy( f + i * 16, &aTransforms[D3DTS_TEXTURE0 + i].m[0][0], 64 );
-			glUniformMatrix4fv_( pr->locTexm, 8, GL_FALSE, f );
+			SetU( pr, Program::U_TEXM, pr->locTexm, 32, f, true );
 		}
-		if( pr->locVp >= 0 ) { const float f[4] = { (float)viewport.X, (float)viewport.Y, (float)viewport.Width, (float)viewport.Height }; glUniform4fv_( pr->locVp, 1, f ); }
+		if( pr->locVp >= 0 ) { const float f[4] = { (float)viewport.X, (float)viewport.Y, (float)viewport.Width, (float)viewport.Height }; SetU( pr, Program::U_VP, pr->locVp, 1, f ); }
 		if( pr->locPointScale >= 0 )
 		{
 			const float f[4] = { _DwordToFloat( aRenderStates[D3DRS_POINTSIZE] ), _DwordToFloat( aRenderStates[D3DRS_POINTSCALE_A] ), _DwordToFloat( aRenderStates[D3DRS_POINTSCALE_B] ), _DwordToFloat( aRenderStates[D3DRS_POINTSCALE_C] ) };
-			glUniform4fv_( pr->locPointScale, 1, f );
+			SetU( pr, Program::U_POINTSCALE, pr->locPointScale, 1, f );
 		}
 	}
 
@@ -1242,7 +1483,7 @@ public:
 		GetElems( elems, &bRhw, &nFvfStride );
 		const bool bSprite = prim == D3DPT_POINTLIST && aRenderStates[D3DRS_POINTSPRITEENABLE];
 		Program *pr = GetProgram( elems, bRhw, bSprite );
-		if( !pr ) return false;
+		if( !pr || pr->bSkip ) return false;
 		BindTarget();
 		if( nCurProgram != pr->id ) { glUseProgram_( pr->id ); nCurProgram = pr->id; }
 		float afBgra[16];
@@ -1262,34 +1503,51 @@ public:
 	// ---- IDirect3DDevice9 draws ---------------------------------------------
 	HRESULT DrawPrimitive( D3DPRIMITIVETYPE t, UINT nStart, UINT nPrims ) override
 	{
+		g_anGLCount[0]++;
 		StateDevice::DrawPrimitive( t, nStart, nPrims );
 		GLsizei n; const GLenum mode = PrimMode( t, nPrims, &n );
-		if( !n || !Prepare( 0, false, 0, t ) ) return D3D_OK;
+		bRangeValid = true; nRangeFirst = nStart; nRangeCount = (UINT)n;
+		const bool bOk = n && Prepare( 0, false, 0, t );
+		bRangeValid = false;
+		if( !bOk ) return D3D_OK;
 		glDrawArrays_( mode, (GLint)nStart, n );
 		CheckErrors( "DrawPrimitive" );
 		return D3D_OK;
 	}
 	HRESULT DrawIndexedPrimitive( D3DPRIMITIVETYPE t, INT nBase, UINT nMin, UINT nVerts, UINT nStartIndex, UINT nPrims ) override
 	{
+		g_anGLCount[0]++;
 		StateDevice::DrawIndexedPrimitive( t, nBase, nMin, nVerts, nStartIndex, nPrims );
 		GLsizei n; const GLenum mode = PrimMode( t, nPrims, &n );
 		if( !n || !pIndices ) return D3D_OK;
 		if( nBase < 0 ) { _Once( "negative BaseVertexIndex is not supported" ); return D3D_OK; }
-		if( !Prepare( nBase, false, 0, t ) ) return D3D_OK;
+		bRangeValid = nVerts > 0; nRangeFirst = nMin; nRangeCount = nVerts;
+		const bool bOk = Prepare( nBase, false, 0, t );
+		bRangeValid = false;
+		if( !bOk ) return D3D_OK;
 		MemIB *ib = (MemIB *)pIndices;
-		SyncBuffer( ib, GL_ELEMENT_ARRAY_BUFFER );
 		const bool b32 = ib->desc.Format == D3DFMT_INDEX32;
-		glDrawElements_( mode, n, b32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, (const void *)(size_t)( nStartIndex * ( b32 ? 4 : 2 ) ) );
+		const size_t isz = b32 ? 4 : 2;
+		size_t nIdxOff = nStartIndex * isz;
+		if( bRing && IsDynamic( ib ) )
+		{
+			size_t len = (size_t)n * isz;
+			if( nIdxOff + len > ib->mem.size() ) len = nIdxOff < ib->mem.size() ? ib->mem.size() - nIdxOff : 0;
+			nIdxOff = RingPut( ringI, GL_ELEMENT_ARRAY_BUFFER, ib->mem.data() + ( len ? nStartIndex * isz : 0 ), len );
+		}
+		else SyncBuffer( ib, GL_ELEMENT_ARRAY_BUFFER );
+		glDrawElements_( mode, n, b32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, (const void *)nIdxOff );
 		CheckErrors( "DrawIndexedPrimitive" );
 		return D3D_OK;
 	}
 	HRESULT DrawPrimitiveUP( D3DPRIMITIVETYPE t, UINT nPrims, const void *pData, UINT nStride ) override
 	{
+		g_anGLCount[0]++;
 		StateDevice::DrawPrimitiveUP( t, nPrims, pData, nStride );
 		GLsizei n; const GLenum mode = PrimMode( t, nPrims, &n );
 		if( !n ) return D3D_OK;
-		BindArrayBuffer( nStreamVB );
-		glBufferData_( GL_ARRAY_BUFFER, (GLsizeiptr)( (size_t)n * nStride ), pData, GL_STREAM_DRAW );
+		if( bRing ) nUPBase = RingPut( ringV, GL_ARRAY_BUFFER, pData, (size_t)n * nStride );
+		else { BindArrayBuffer( nStreamVB ); glBufferData_( GL_ARRAY_BUFFER, (GLsizeiptr)( (size_t)n * nStride ), pData, GL_STREAM_DRAW ); }
 		if( !Prepare( 0, true, nStride, t ) ) return D3D_OK;
 		glDrawArrays_( mode, 0, n );
 		CheckErrors( "DrawPrimitiveUP" );
@@ -1297,13 +1555,23 @@ public:
 	}
 	HRESULT DrawIndexedPrimitiveUP( D3DPRIMITIVETYPE t, UINT nMin, UINT nVerts, UINT nPrims, const void *pIdx, D3DFORMAT idxFmt, const void *pData, UINT nStride ) override
 	{
+		g_anGLCount[0]++;
 		StateDevice::DrawIndexedPrimitiveUP( t, nMin, nVerts, nPrims, pIdx, idxFmt, pData, nStride );
 		GLsizei n; const GLenum mode = PrimMode( t, nPrims, &n );
 		if( !n ) return D3D_OK;
+		const bool b32 = idxFmt == D3DFMT_INDEX32;
+		if( bRing )
+		{
+			nUPBase = RingPut( ringV, GL_ARRAY_BUFFER, pData, (size_t)( nMin + nVerts ) * nStride );
+			if( !Prepare( 0, true, nStride, t ) ) return D3D_OK;
+			const size_t nIdxOff = RingPut( ringI, GL_ELEMENT_ARRAY_BUFFER, pIdx, (size_t)n * ( b32 ? 4 : 2 ) );
+			glDrawElements_( mode, n, b32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, (const void *)nIdxOff );
+			CheckErrors( "DrawIndexedPrimitiveUP" );
+			return D3D_OK;
+		}
 		BindArrayBuffer( nStreamVB );
 		glBufferData_( GL_ARRAY_BUFFER, (GLsizeiptr)( (size_t)( nMin + nVerts ) * nStride ), pData, GL_STREAM_DRAW );
 		if( !Prepare( 0, true, nStride, t ) ) return D3D_OK;
-		const bool b32 = idxFmt == D3DFMT_INDEX32;
 		BindElementBuffer( nStreamIB );
 		glBufferData_( GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)( (size_t)n * ( b32 ? 4 : 2 ) ), pIdx, GL_STREAM_DRAW );
 		glDrawElements_( mode, n, b32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, nullptr );
@@ -1343,18 +1611,24 @@ public:
 	}
 
 	// Copies between render targets / textures by drawing a quad (scaling allowed).
-	void BlitTexture( GLuint tex, GLenum target, float u0, float v0, float u1, float v1, GLuint dstFbo, int x, int y, int w, int h, bool bFlip, bool bLinear )
+	void BlitTexture( GLuint tex, GLenum target, float u0, float v0, float u1, float v1, GLuint dstFbo, int x, int y, int w, int h, bool bFlip, bool bLinear, bool bGamma = false )
 	{
 		if( !nBlitProgram )
 		{
 			const std::string vs = vsPrelude + "attribute vec4 d3d_in0;\nvarying vec2 uv;\nvoid main() { uv = d3d_in0.zw; gl_Position = vec4( d3d_in0.xy, 0.0, 1.0 ); }\n";
-			const std::string fs = fsPrelude + "uniform sampler2D t;\nvarying vec2 uv;\nvoid main() { gl_FragColor = texture2D( t, uv ); }\n";
+			const std::string fs = fsPrelude + "uniform sampler2D t;\nuniform sampler2D g;\nuniform float useg;\nvarying vec2 uv;\n"
+				"vec2 lut_uv( float c ) { return vec2( c * ( 255.0 / 256.0 ) + 0.5 / 256.0, 0.5 ); }\n"
+				"void main() { vec4 c = texture2D( t, uv );\n"
+				"\tif( useg > 0.5 ) c.rgb = vec3( texture2D( g, lut_uv( c.r ) ).r, texture2D( g, lut_uv( c.g ) ).g, texture2D( g, lut_uv( c.b ) ).b );\n"
+				"\tgl_FragColor = c; }\n";
 			const GLuint a = CompileStage( GL_VERTEX_SHADER, "blit-v", vs ), b = CompileStage( GL_FRAGMENT_SHADER, "blit-f", fs );
 			nBlitProgram = glCreateProgram_();
 			glAttachShader_( nBlitProgram, a ); glAttachShader_( nBlitProgram, b );
 			glBindAttribLocation_( nBlitProgram, 0, "d3d_in0" );
 			glLinkProgram_( nBlitProgram );
 			nBlitLocTex = glGetUniformLocation_( nBlitProgram, "t" );
+			nBlitLocGamma = glGetUniformLocation_( nBlitProgram, "g" );
+			nBlitLocUseGamma = glGetUniformLocation_( nBlitProgram, "useg" );
 			glGenBuffers_( 1, &nQuadVB );
 		}
 		if( target != GL_TEXTURE_2D ) { _Once( "blit from a cube face is not supported" ); return; }
@@ -1362,6 +1636,23 @@ public:
 		glViewport_( x, y, w, h ); cache.vp.Width = ~0u;
 		glUseProgram_( nBlitProgram ); nCurProgram = nBlitProgram;
 		glUniform1i_( nBlitLocTex, 0 );
+		const bool bUseGamma = bGamma && !bGammaIdentity;
+		if( bUseGamma )
+		{
+			if( !nGammaTex ) glGenTextures_( 1, &nGammaTex );
+			BindUnit( 1, GL_TEXTURE_2D, nGammaTex );
+			if( bGammaDirty )
+			{
+				glTexImage2D_( GL_TEXTURE_2D, 0, GL_RGBA, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, abGamma );
+				glTexParameteri_( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+				glTexParameteri_( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+				glTexParameteri_( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+				glTexParameteri_( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+				bGammaDirty = false;
+			}
+			glUniform1i_( nBlitLocGamma, 1 );
+		}
+		glUniform1f_( nBlitLocUseGamma, bUseGamma ? 1.0f : 0.0f );
 		BindUnit( 0, GL_TEXTURE_2D, tex );
 		glTexParameteri_( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, bLinear ? GL_LINEAR : GL_NEAREST );
 		glTexParameteri_( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, bLinear ? GL_LINEAR : GL_NEAREST );
@@ -1401,6 +1692,7 @@ public:
 	// Present: draw the back buffer to the window (letterboxed, right way up) and swap.
 	void OnPresent() override
 	{
+		g_anGLCount[3]++;
 		int w = 0, h = 0;
 		g_pPlat->pfnGetDrawableSize( &w, &h );
 		if( w <= 0 || h <= 0 ) { w = (int)pBack->desc.Width; h = (int)pBack->desc.Height; }
@@ -1416,7 +1708,7 @@ public:
 		glClearColor_( 0, 0, 0, 1 );
 		if( cache.colorMask != 0xF ) { glColorMask_( 1, 1, 1, 1 ); cache.colorMask = 0xF; }
 		glClear_( GL_COLOR_BUFFER_BIT );
-		BlitTexture( tex, target, 0, 0, 1, 1, 0, ( w - dw ) / 2, ( h - dh ) / 2, dw, dh, true, dw != (int)pBack->desc.Width || dh != (int)pBack->desc.Height );
+		BlitTexture( tex, target, 0, 0, 1, 1, 0, ( w - dw ) / 2, ( h - dh ) / 2, dw, dh, true, dw != (int)pBack->desc.Width || dh != (int)pBack->desc.Height, true );
 		g_pPlat->pfnSwap();
 		InvalidateCache();
 		CheckErrors( "Present" );

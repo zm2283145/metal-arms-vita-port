@@ -161,7 +161,10 @@ if(VITA)
         LIBS vitaGL vitashark SceShaccCgExt mathneon taihen_stub kubridge_stub SceShaccCg_stub
              SceGxm_stub SceDisplay_stub SceCtrl_stub SceTouch_stub SceAudio_stub SceAppMgr_stub
              SceAppUtil_stub SceCommonDialog_stub SceSysmodule_stub SceKernelDmacMgr_stub SceIme_stub
-             SceLibKernel_stub SceRtc_stub SceIofilemgr_stub pthread stdc++ m c)
+             SceLibKernel_stub SceRtc_stub SceIofilemgr_stub ScePower_stub
+             # The whole pthread archive: libstdc++ decides whether threads exist from weak pthread
+             # symbols, and without them std::mutex is a no-op and std::thread throws.
+             -Wl,--whole-archive pthread -Wl,--no-whole-archive stdc++ m c)
     set(_VB ${VITASDK}/bin)
     add_custom_command(TARGET ma_port_vita POST_BUILD
         COMMAND ${_VB}/vita-elf-create ma_port_vita ma_port_vita.velf

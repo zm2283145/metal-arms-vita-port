@@ -641,7 +641,18 @@ void StateDevice::CensusDump()
 namespace {
 
 const struct { UINT w, h; } g_aModes[] = { { 640, 480 }, { 800, 600 }, { 1024, 768 }, { 1280, 720 }, { 1280, 960 }, { 1280, 1024 }, { 1600, 1200 }, { 1920, 1080 } };
-const UINT g_nModes = sizeof(g_aModes) / sizeof(g_aModes[0]);
+const UINT g_nFixedModes = sizeof(g_aModes) / sizeof(g_aModes[0]);
+// The fixed list plus the display's own size when it is not in it (the Vita's 960x544), so the game
+// can render at the screen's native resolution.
+bool _ExtraMode( UINT *pw, UINT *ph )
+{
+	const int w = GetSystemMetrics( SM_CXSCREEN ), h = GetSystemMetrics( SM_CYSCREEN );
+	if( w <= 0 || h <= 0 ) return false;
+	for( UINT i = 0; i < g_nFixedModes; i++ ) if( g_aModes[i].w == (UINT)w && g_aModes[i].h == (UINT)h ) return false;
+	*pw = (UINT)w; *ph = (UINT)h;
+	return true;
+}
+UINT _ModeCount( void ) { UINT w, h; return g_nFixedModes + ( _ExtraMode( &w, &h ) ? 1 : 0 ); }
 PortCreateDeviceFn g_pfnCreateDevice;
 const char *g_pszDeviceDesc = "POSIX headless Direct3D 9";
 
@@ -656,12 +667,13 @@ public:
 		snprintf( p->DeviceName, sizeof(p->DeviceName), "port" );
 		return D3D_OK;
 	}
-	UINT GetAdapterModeCount( UINT, D3DFORMAT f ) override { return ( f == D3DFMT_X8R8G8B8 || f == D3DFMT_A8R8G8B8 || f == D3DFMT_R5G6B5 ) ? g_nModes : 0; }
+	UINT GetAdapterModeCount( UINT, D3DFORMAT f ) override { return ( f == D3DFMT_X8R8G8B8 || f == D3DFMT_A8R8G8B8 || f == D3DFMT_R5G6B5 ) ? _ModeCount() : 0; }
 	HRESULT EnumAdapterModes( UINT, D3DFORMAT f, UINT n, D3DDISPLAYMODE *p ) override
 	{
-		if( n >= g_nModes ) return D3DERR_INVALIDCALL;
-		*p = { g_aModes[n].w, g_aModes[n].h, 60, f };
-		return D3D_OK;
+		if( n < g_nFixedModes ) { *p = { g_aModes[n].w, g_aModes[n].h, 60, f }; return D3D_OK; }
+		UINT w, h;
+		if( n == g_nFixedModes && _ExtraMode( &w, &h ) ) { *p = { w, h, 60, f }; return D3D_OK; }
+		return D3DERR_INVALIDCALL;
 	}
 	HRESULT GetAdapterDisplayMode( UINT, D3DDISPLAYMODE *p ) override { *p = { 1280, 960, 60, D3DFMT_X8R8G8B8 }; return D3D_OK; }
 	HRESULT GetDeviceCaps( UINT, D3DDEVTYPE, D3DCAPS9 *p ) override { _FillCaps( p ); return D3D_OK; }

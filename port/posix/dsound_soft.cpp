@@ -14,10 +14,13 @@
 #include <thread>
 #include <vector>
 #include <string.h>
+#include <stdio.h>
 
 const GUID IID_IDirectSound3DBuffer = { 0x279AFA86, 0x4981, 0x11CE, { 0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60 } };
 const GUID IID_IDirectSound3DListener = { 0x279AFA84, 0x4981, 0x11CE, { 0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60 } };
 const GUID IID_IDirectSoundBuffer8 = { 0x6825A449, 0x7524, 0x4D82, { 0x92, 0x0F, 0x50, 0xE3, 0x6A, 0xB3, 0xAB, 0x1E } };
+
+extern "C" void port_ConsoleLogHook( const char *psz ) __attribute__(( weak ));
 
 namespace {
 
@@ -140,6 +143,13 @@ public:
 	HRESULT SetFrequency( DWORD n ) override { std::lock_guard<std::recursive_mutex> g( g_Lock ); nFrequency = n; return DS_OK; }
 	HRESULT Restore() override { return DS_OK; }
 
+	void Sample( DWORD n, bool b16, bool bStereo, float *pl, float *pr ) const
+	{
+		const uint8_t *p = data.data() + (size_t)n * fmt.nBlockAlign;
+		if( b16 ) { int16_t s0, s1; memcpy( &s0, p, 2 ); s1 = s0; if( bStereo ) memcpy( &s1, p + 2, 2 ); *pl = s0 / 32768.0f; *pr = s1 / 32768.0f; }
+		else { *pl = ( p[0] - 128 ) / 128.0f; *pr = bStereo ? ( p[1] - 128 ) / 128.0f : *pl; }
+	}
+
 	// Mixes this buffer into pOut (interleaved stereo float, nFrames). g_Lock held.
 	void Mix( float *pOut, int nFrames )
 	{
@@ -160,10 +170,16 @@ public:
 				n = (DWORD)dPos;
 				if( n >= nTotal ) n = 0;
 			}
-			const uint8_t *p = data.data() + (size_t)n * fmt.nBlockAlign;
-			float l, r;
-			if( b16 ) { int16_t s0, s1; memcpy( &s0, p, 2 ); s1 = s0; if( bStereo ) memcpy( &s1, p + 2, 2 ); l = s0 / 32768.0f; r = s1 / 32768.0f; }
-			else { l = ( p[0] - 128 ) / 128.0f; r = bStereo ? ( p[1] - 128 ) / 128.0f : l; }
+			// Linear interpolation between this frame and the next (nearest-sample resampling of the
+			// GameCube's 22-32 kHz sounds up to 48 kHz aliases badly).
+			DWORD n2 = n + 1;
+			if( n2 >= nTotal ) n2 = bLooping ? 0 : n;
+			const float fFrac = (float)( dPos - (double)n );
+			float l, r, l2, r2;
+			Sample( n, b16, bStereo, &l, &r );
+			Sample( n2, b16, bStereo, &l2, &r2 );
+			l += ( l2 - l ) * fFrac;
+			r += ( r2 - r ) * fFrac;
 			pOut[i * 2] += l * fL;
 			pOut[i * 2 + 1] += r * fR;
 			dPos += dStep;
@@ -280,6 +296,16 @@ void _MixerMain()
 			for( SoftBuffer *b : g_Buffers ) b->Mix( mix.data(), kBlockFrames );
 			pfn = g_pfnSink;
 			pUser = g_pSinkUser;
+			// Diagnostics: every ~5 s, how many buffers exist / play / loop (orphaned loops build up).
+			static int s_nTick;
+			if( ++s_nTick % 500 == 0 && port_ConsoleLogHook )
+			{
+				int nPlaying = 0, nLooping = 0;
+				for( SoftBuffer *b : g_Buffers ) if( b->bPlaying ) { nPlaying++; if( b->bLooping ) nLooping++; }
+				char sz[160];
+				snprintf( sz, sizeof(sz), "[audio] %d buffers, %d playing, %d looping\n", (int)g_Buffers.size(), nPlaying, nLooping );
+				port_ConsoleLogHook( sz );
+			}
 		}
 		for( size_t i = 0; i < mix.size(); i++ )
 		{

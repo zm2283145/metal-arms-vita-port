@@ -116,3 +116,28 @@ int __cxa_thread_atexit_impl(void (*dtor)(void *), void *object, void *dso)
     (void)dtor; (void)object; (void)dso;
     return 0;
 }
+
+/* readlink lives in libkernel_sys, which a sandboxed folder title cannot load (the title then
+ * fails to start); nothing here needs symbolic links. */
+#include <sys/types.h>
+ssize_t readlink(const char *path, char *buffer, size_t size)
+{
+    (void)path; (void)buffer; (void)size;
+    errno = ENOSYS;
+    return -1;
+}
+
+/* Diagnostics: every thread the process starts is logged (start routine and creator). */
+#include <pthread.h>
+#include <stdio.h>
+void port_ConsoleLogHook(const char *psz) __attribute__((weak));
+int __real_pthread_create(pthread_t *t, const pthread_attr_t *a, void *(*fn)(void *), void *arg);
+int __wrap_pthread_create(pthread_t *t, const pthread_attr_t *a, void *(*fn)(void *), void *arg)
+{
+    if (port_ConsoleLogHook) {
+        char sz[160];
+        snprintf(sz, sizeof(sz), "[thread] start %p arg %p from %p\n", (void *)fn, arg, __builtin_return_address(0));
+        port_ConsoleLogHook(sz);
+    }
+    return __real_pthread_create(t, a, fn, arg);
+}

@@ -40,7 +40,9 @@ int64_t sceKernelGetDirectMemorySize( void );
 int32_t sceKernelAllocateDirectMemory( int64_t start, int64_t end, size_t len, size_t align, int type, int64_t *phys );
 int32_t sceKernelMapDirectMemory( void **addr, size_t len, int prot, int flags, int64_t phys, size_t align );
 int32_t sceKernelReleaseDirectMemory( int64_t start, size_t len );
+void port_ConsoleLogHook( const char *psz ) __attribute__(( weak ));
 }
+#include <stdio.h>
 #endif
 
 #if defined(_WIN32)
@@ -149,11 +151,22 @@ bool Reserve( size_t nHint, size_t nBytes ) {
 		int64_t nPhys = 0;
 		void *pMap = (void *)nHint;
 		const size_t kAlign2M = 2u << 20;
-		if( sceKernelAllocateDirectMemory( 0, sceKernelGetDirectMemorySize(), nBytes, kAlign2M, 12, &nPhys ) == 0 )
+		const int32_t eAlloc = sceKernelAllocateDirectMemory( 0, sceKernelGetDirectMemorySize(), nBytes, kAlign2M, 12, &nPhys );
+		if( port_ConsoleLogHook ) {
+			char sz[160];
+			snprintf( sz, sizeof(sz), "[arena] direct memory %zu MB (of %lld MB): 0x%x\n", nBytes >> 20, (long long)( sceKernelGetDirectMemorySize() >> 20 ), (unsigned)eAlloc );
+			port_ConsoleLogHook( sz );
+		}
+		if( eAlloc == 0 )
 		{
 			// 0x10 fixed address, 0x80 do not replace an existing mapping.
 			int e = sceKernelMapDirectMemory( &pMap, nBytes, PROT_READ | PROT_WRITE, nHint ? 0x90 : 0, nPhys, kAlign2M );
 			if( e != 0 && nHint ) { pMap = (void *)nHint; e = sceKernelMapDirectMemory( &pMap, nBytes, PROT_READ | PROT_WRITE, 0, nPhys, kAlign2M ); }
+			if( port_ConsoleLogHook ) {
+				char sz[160];
+				snprintf( sz, sizeof(sz), "[arena] map: 0x%x at %p\n", (unsigned)e, pMap );
+				port_ConsoleLogHook( sz );
+			}
 			if( e == 0 && pMap && (uint64_t)(uintptr_t)pMap + nBytes <= 0x100000000ull )
 			{
 				g_pBase = (uint8_t *)pMap;
@@ -204,7 +217,21 @@ int InitLocked( size_t nHint, size_t nBytes ) {
 }
 
 bool EnsureInit() {
-	return g_bInit || InitLocked( PORT_LOW_ARENA_DEFAULT_BASE, PORT_LOW_ARENA_DEFAULT_SIZE ) == 0;
+	if( g_bInit ) return true;
+	if( InitLocked( PORT_LOW_ARENA_DEFAULT_BASE, PORT_LOW_ARENA_DEFAULT_SIZE ) == 0 ) return true;
+#if defined(MA_PS5_APP)
+	// What a title may map varies with the system's budget: step down until something fits.
+	static const size_t s_anMB[] = { 1536, 1024, 768, 512 };
+	for( size_t nMB : s_anMB ) {
+		if( InitLocked( PORT_LOW_ARENA_DEFAULT_BASE, nMB << 20 ) == 0 ) break;
+	}
+	if( port_ConsoleLogHook ) {
+		char sz[160];
+		snprintf( sz, sizeof(sz), "[arena] %s: %zu MB at %p\n", g_bInit ? "ready" : "FAILED", g_nSize >> 20, (void *)g_pBase );
+		port_ConsoleLogHook( sz );
+	}
+#endif
+	return g_bInit;
 }
 
 // Finds and unlinks a free block with size >= nNeed.

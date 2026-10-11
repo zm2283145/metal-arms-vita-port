@@ -11,6 +11,7 @@
 #include "Xinput.h"
 #include "win32_posix_platform.h"
 #include "portable/low_arena.h"
+#include "posix/lowmem_posix.h"
 
 #include <atomic>
 #include <chrono>
@@ -37,6 +38,11 @@
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
+#if defined(MA_PS5_APP)
+#include <fcntl.h>
+extern "C" int getdents( int fd, char *buf, int nbytes );
+extern "C" void port_ConsoleLogHook( const char *psz ) __attribute__(( weak ));
+#endif
 
 #undef wcslen
 #undef wcscpy
@@ -117,6 +123,37 @@ static bool _WildMatch( const char *pat, const char *s )
 	return *pat == 0;
 }
 
+// The names in a directory ("." and ".." included). False if it cannot be opened (errno set).
+static bool _ReadDirNames( const std::string &dir, std::vector<std::string> &names )
+{
+#if defined(MA_PS5_APP)
+	// The app's libc module has its own struct dirent layout, so readdir() names come out wrong
+	// here: read the kernel's records (FreeBSD 11 layout, as declared in the SDK) directly.
+	const int fd = open( dir.c_str(), O_RDONLY | O_DIRECTORY );
+	if( fd < 0 ) return false;
+	alignas(8) char buf[8192];
+	int n;
+	while( ( n = getdents( fd, buf, sizeof(buf) ) ) > 0 )
+	{
+		for( int off = 0; off < n; )
+		{
+			const dirent *e = (const dirent *)( buf + off );
+			if( e->d_reclen == 0 ) break;
+			if( e->d_fileno ) names.push_back( std::string( e->d_name, e->d_namlen ) );
+			off += e->d_reclen;
+		}
+	}
+	close( fd );
+	return true;
+#else
+	DIR *d = opendir( dir.c_str() );
+	if( !d ) return false;
+	while( dirent *e = readdir( d ) ) names.push_back( e->d_name );
+	closedir( d );
+	return true;
+#endif
+}
+
 std::string port_PosixResolvePath( const char *pszPath, bool bForCreate )
 {
 	std::string s = _FixSlashes( pszPath );
@@ -138,16 +175,11 @@ std::string port_PosixResolvePath( const char *pszPath, bool bForCreate )
 			std::string cand = out + part;
 			if( stat( cand.c_str(), &st ) != 0 && part != "." && part != ".." )
 			{
-				DIR *d = opendir( out.empty() ? "." : out.c_str() );
+				std::vector<std::string> names;
 				bool bFound = false;
-				if( d )
-				{
-					while( dirent *e = readdir( d ) )
-					{
-						if( !strcasecmp( e->d_name, part.c_str() ) ) { cand = out + e->d_name; bFound = true; break; }
-					}
-					closedir( d );
-				}
+				if( _ReadDirNames( out.empty() ? "." : out, names ) )
+					for( const std::string &n : names )
+						if( !strcasecmp( n.c_str(), part.c_str() ) ) { cand = out + n; bFound = true; break; }
 				if( !bFound && !( bLast && bForCreate ) ) return s;		// does not exist in any case
 			}
 			out = cand;
@@ -295,20 +327,56 @@ extern "C" BOOL CloseHandle( HANDLE h )
 // ---------------------------------------------------------------------------------------------
 // Time
 // ---------------------------------------------------------------------------------------------
+#if defined(MA_PS5_APP)
+// The PS5 app: the time-stamp counter, read through the kernel library (clock_gettime here goes
+// through the app's own libc module; see _CheckClocks in the platform backend's log).
+extern "C" uint64_t sceKernelReadTsc( void );
+extern "C" uint64_t sceKernelGetTscFrequency( void );
+static uint64_t _NowNs( void )
+{
+	static const uint64_t s_nFreq = sceKernelGetTscFrequency();
+	static const uint64_t s_nStart = sceKernelReadTsc();
+	const uint64_t t = sceKernelReadTsc() - s_nStart;
+	return ( t / s_nFreq ) * 1000000000ull + ( t % s_nFreq ) * 1000000000ull / s_nFreq;
+}
+extern "C" uint64_t port_Ps5LibcMonotonicNs( void )
+{
+	timespec ts;
+	clock_gettime( CLOCK_MONOTONIC, &ts );
+	return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+extern "C" uint64_t port_Ps5TscNs( void ) { return _NowNs(); }
+#else
 static uint64_t _NowNs( void )
 {
 	timespec ts;
 	clock_gettime( CLOCK_MONOTONIC, &ts );
 	return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
+#endif
 extern "C" DWORD GetTickCount( void ) { return (DWORD)( _NowNs() / 1000000ull ); }
 extern "C" ULONGLONG GetTickCount64( void ) { return _NowNs() / 1000000ull; }
 extern "C" BOOL QueryPerformanceCounter( LARGE_INTEGER *p ) { p->QuadPart = (LONGLONG)_NowNs(); return TRUE; }
 extern "C" BOOL QueryPerformanceFrequency( LARGE_INTEGER *p ) { p->QuadPart = 1000000000ll; return TRUE; }
+#if defined(__vita__)
+// The Vita: threads of equal priority are not time-sliced, so Sleep must really give up the CPU;
+// sceKernelDelayThread does (Sleep(0) included).
+extern "C" int sceKernelDelayThread( unsigned int usec );
+#endif
 extern "C" void Sleep( DWORD n )
 {
+#if defined(__vita__)
+	sceKernelDelayThread( n ? n * 1000u : 100u );		// Sleep(0): give the CPU to another thread
+#else
 	if( n == 0 ) { sched_yield(); return; }
 	std::this_thread::sleep_for( std::chrono::milliseconds( n ) );
+#endif
+}
+
+// Waits on cv for at most nMs (spurious wakeups allowed: callers re-check their condition).
+static void _TimedWait( std::condition_variable &cv, std::unique_lock<std::mutex> &lk, unsigned nMs )
+{
+	cv.wait_for( lk, std::chrono::milliseconds( nMs ) );
 }
 extern "C" DWORD SleepEx( DWORD n, BOOL bAlertable )
 {
@@ -544,9 +612,17 @@ extern "C" DWORD WaitForMultipleObjectsEx( DWORD nCount, const HANDLE *ph, BOOL 
 		}
 		if( nMs == 0 ) return WAIT_TIMEOUT;
 		if( bAlertable && !t_Apcs.empty() ) { lk.unlock(); _RunApcs(); return WAIT_IO_COMPLETION; }
-		if( nMs == INFINITE ) g_WaitCv.wait_for( lk, std::chrono::milliseconds( 50 ) );
-		else if( g_WaitCv.wait_until( lk, deadline ) == std::cv_status::timeout )
+		if( nMs == INFINITE ) _TimedWait( g_WaitCv, lk, 50 );
+		else
 		{
+			const auto now = std::chrono::steady_clock::now();
+			if( now < deadline )
+			{
+				const long long nLeft = std::chrono::duration_cast<std::chrono::milliseconds>( deadline - now ).count();
+				_TimedWait( g_WaitCv, lk, (unsigned)( nLeft < 1 ? 1 : nLeft ) );
+				continue;
+			}
+
 			for( DWORD i = 0; i < nCount; i++ ) if( !bAll && w[i]->IsSignaled() ) { w[i]->Acquire(); return WAIT_OBJECT_0 + i; }
 			return WAIT_TIMEOUT;
 		}
@@ -559,10 +635,25 @@ extern "C" DWORD WaitForSingleObject( HANDLE h, DWORD nMs ) { return WaitForMult
 // ---------------------------------------------------------------------------------------------
 // Threads
 // ---------------------------------------------------------------------------------------------
+#if defined(__vita__)
+extern "C" void port_VitaWatchThread( const char *pszName );		// platform_vita.cpp
+#endif
+// PS5 app: a thread that ends crashes the process (the system's thread-exit path jumps into the
+// libc module's non-executable header, SYSTEM_XO_VIOLATION). Finished threads park instead.
+static void _ParkFinishedThread( void )
+{
+#if defined(MA_PS5_APP)
+	for( ;; ) sleep( 3600 );
+#endif
+}
+
 static void *_ThreadMain( void *p )
 {
 	ThreadHandle *t = (ThreadHandle *)p;
 	t_nThreadId = t->nId;
+#if defined(__vita__)
+	{ char sz[32]; snprintf( sz, sizeof(sz), "w%u@%+ld", t->nId, (long)( (char *)t->pfn - (char *)&CreateThread ) ); port_VitaWatchThread( sz ); }
+#endif
 	{
 		std::unique_lock<std::mutex> lk( g_WaitLock );
 		g_WaitCv.wait( lk, [t] { return t->bGate; } );
@@ -575,6 +666,7 @@ static void *_ThreadMain( void *p )
 		g_WaitCv.notify_all();
 	}
 	t->Unref();
+	_ParkFinishedThread();
 	return nullptr;
 }
 
@@ -596,9 +688,12 @@ extern "C" HANDLE CreateThread( LPSECURITY_ATTRIBUTES, SIZE_T nStack, LPTHREAD_S
 	// 32-bit field stay valid. (Kept for the life of the process: threads here are few and long-lived.)
 #if defined(__vita__)
 	void *pStack = nullptr;		// 32-bit: any stack will do
+	// vitaGL compiles shaders at run time (SceShaccCg) on whichever thread draws, and the compiler
+	// needs a deep stack: give every thread 8 MB.
+	if( nWant < ( 8u << 20 ) ) nWant = 8u << 20;
 	pthread_attr_setstacksize( &a, nWant );
 #else
-	void *pStack = port_LowMemalign( 16384, nWant );
+	void *pStack = port_AllocLowStack( nWant );
 	if( pStack ) pthread_attr_setstack( &a, pStack, nWant );
 	else pthread_attr_setstacksize( &a, nWant );
 #endif
@@ -647,7 +742,7 @@ extern "C" uintptr_t _beginthreadex( void *, unsigned nStack, unsigned (*pfn)( v
 	if( pnId ) *pnId = nId;
 	return (uintptr_t)h;
 }
-extern "C" void _endthreadex( unsigned nCode ) { pthread_exit( (void *)(uintptr_t)nCode ); }
+extern "C" void _endthreadex( unsigned nCode ) { _ParkFinishedThread(); pthread_exit( (void *)(uintptr_t)nCode ); }
 
 // ---------------------------------------------------------------------------------------------
 // Files
@@ -908,13 +1003,21 @@ static HANDLE _FindFirst( const char *pszPattern, WIN32_FIND_DATAA *pA, WIN32_FI
 	if( mask == "*.*" ) mask = "*";
 	std::string realDir = dir.empty() ? "" : port_PosixResolvePath( dir.c_str(), false );
 	if( !realDir.empty() && realDir.back() != '/' ) realDir += '/';
-	DIR *d = opendir( realDir.empty() ? "." : realDir.c_str() );
-	if( !d ) { _SetErrno(); return INVALID_HANDLE_VALUE; }
 	FindHandle *f = new FindHandle;
 	f->dir = realDir;
-	while( dirent *e = readdir( d ) )
-		if( _WildMatch( mask.c_str(), e->d_name ) ) f->names.push_back( e->d_name );
-	closedir( d );
+	std::vector<std::string> names;
+	if( !_ReadDirNames( realDir.empty() ? "." : realDir, names ) ) { _SetErrno(); delete f; return INVALID_HANDLE_VALUE; }
+	for( const std::string &n : names )
+		if( _WildMatch( mask.c_str(), n.c_str() ) ) f->names.push_back( n );
+#if defined(MA_PS5_APP)
+	if( port_ConsoleLogHook )		// diagnostics while the PS5 file layer is new
+	{
+		std::string line = "[find] " + realDir + mask + ": " + std::to_string( names.size() ) + " entries, " + std::to_string( f->names.size() ) + " match";
+		for( size_t k = 0; k < f->names.size() && k < 4; k++ ) line += " '" + f->names[k] + "'";
+		line += "\n";
+		port_ConsoleLogHook( line.c_str() );
+	}
+#endif
 	if( !_FillFind( f, pA, pW ) ) { delete f; t_nLastError = ERROR_FILE_NOT_FOUND; return INVALID_HANDLE_VALUE; }
 	return f;
 }
@@ -927,7 +1030,17 @@ extern "C" BOOL FindClose( HANDLE h ) { FindHandle *f = _As<FindHandle>( h, HK_F
 extern "C" DWORD GetFullPathNameA( LPCSTR pszName, DWORD nBuf, LPSTR pszBuf, LPSTR *ppszFilePart )
 {
 	std::string p = _FixSlashes( pszName );
-	if( p.empty() || p[0] != '/' )
+	// A device path (the Vita's "ux0:data/...") is already absolute: keep the device prefix.
+	std::string prefix;
+	{
+		const size_t colon = p.find( ':' ), slash = p.find( '/' );
+		if( colon != std::string::npos && colon > 0 && ( slash == std::string::npos || colon < slash ) )
+		{
+			prefix = p.substr( 0, colon + 1 );
+			p = "/" + p.substr( colon + 1 );
+		}
+	}
+	if( prefix.empty() && ( p.empty() || p[0] != '/' ) )
 	{
 		char cwd[4096];
 		if( !getcwd( cwd, sizeof(cwd) ) ) return 0;
@@ -949,6 +1062,7 @@ extern "C" DWORD GetFullPathNameA( LPCSTR pszName, DWORD nBuf, LPSTR pszBuf, LPS
 	for( auto &s : parts ) out += "/" + s;
 	if( out.empty() ) out = "/";
 	if( !p.empty() && p.back() == '/' && out != "/" ) out += "/";
+	out = prefix + out;
 	if( nBuf <= out.size() ) return (DWORD)out.size() + 1;
 	memcpy( pszBuf, out.c_str(), out.size() + 1 );
 	if( ppszFilePart ) { char *s = strrchr( pszBuf, '/' ); *ppszFilePart = s ? s + 1 : pszBuf; }
@@ -1297,7 +1411,7 @@ extern "C" BOOL GetMessageA( LPMSG pMsg, HWND, UINT, UINT )
 			q.pop_front();
 			return pMsg->message != WM_QUIT;
 		}
-		g_QueueCv.wait_for( lk, std::chrono::milliseconds( 4 ) );
+		_TimedWait( g_QueueCv, lk, 4 );
 	}
 }
 extern "C" BOOL TranslateMessage( const MSG * ) { return FALSE; }

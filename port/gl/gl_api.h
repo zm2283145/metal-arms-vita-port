@@ -149,7 +149,7 @@ typedef ptrdiff_t GLintptr;
 	X( void, glBlendFunc, ( GLenum, GLenum ) ) \
 	X( void, glBlendFuncSeparate, ( GLenum, GLenum, GLenum, GLenum ) ) \
 	X( void, glBlendEquation, ( GLenum ) ) \
-	X( void, glBlendColor, ( GLfloat, GLfloat, GLfloat, GLfloat ) ) \
+	OPT( void, glBlendColor, ( GLfloat, GLfloat, GLfloat, GLfloat ) ) \
 	X( void, glDepthFunc, ( GLenum ) ) \
 	X( void, glDepthMask, ( GLboolean ) ) \
 	OPT( void, glDepthRange, ( GLdouble, GLdouble ) ) \
@@ -177,7 +177,8 @@ typedef ptrdiff_t GLintptr;
 	X( void, glTexSubImage2D, ( GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void * ) ) \
 	X( void, glTexParameteri, ( GLenum, GLenum, GLint ) ) \
 	X( void, glTexParameterf, ( GLenum, GLenum, GLfloat ) ) \
-	X( void, glTexParameterfv, ( GLenum, GLenum, const GLfloat * ) ) \
+	OPT( void, glTexParameterfv, ( GLenum, GLenum, const GLfloat * ) ) \
+	OPT( void, glGenerateMipmap, ( GLenum ) ) \
 	X( void, glCopyTexSubImage2D, ( GLenum, GLint, GLint, GLint, GLint, GLint, GLsizei, GLsizei ) ) \
 	X( void, glGenBuffers, ( GLsizei, GLuint * ) ) \
 	X( void, glDeleteBuffers, ( GLsizei, const GLuint * ) ) \

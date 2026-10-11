@@ -688,15 +688,29 @@ u8 fang_ConvertEndian( u8 num ) {
 		#define _MAX_DEV_PRINT_STRING_LEN	255
 		static char _aszDevPrintfString[_MAX_DEV_PRINT_STRING_LEN+1];
 
+#if defined(__vita__)
+		extern "C" { extern volatile int g_nVitaCrumb; }
+		#define _DCRUMB( n ) ( g_nVitaCrumb = ( n ) )
+#else
+		#define _DCRUMB( n ) ( (void)0 )
+#endif
 		int fang_DevPrintf( const char *pszFormat, ... ) {
 			FANG_VA_LIST args;
 			FANG_VA_START( args, pszFormat );
+			_DCRUMB( 10 );
 
 			if( Fang_ConfigDefs.pFang_FcnPrintf ) {
 				Fang_ConfigDefs.pFang_FcnPrintf( pszFormat, args );
 			}
+			_DCRUMB( 11 );
+#if defined(MA_POSIX)
+			// The va_list was consumed above; start it again.
+			FANG_VA_END( args );
+			FANG_VA_START( args, pszFormat );
+#endif
 
 			_vsnprintf( _aszDevPrintfString, _MAX_DEV_PRINT_STRING_LEN, pszFormat, args );
+			_DCRUMB( 12 );
 			_aszDevPrintfString[_MAX_DEV_PRINT_STRING_LEN] = 0;
 
 #ifdef _UNICODE

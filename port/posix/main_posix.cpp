@@ -84,7 +84,13 @@ static bool _bStartAt = false;
 static float _afStartAt[4];				// -start-at X,Y,Z[,YAW degrees]
 static float _fTestWinLevelSecs = 0.0f;	// -test-win-level S
 static char _szTestGive[64];				// -test-give ITEM: give player 1 this weapon/throwable and select it
+#if defined(__vita__)
+static int _nReqWidth = 960, _nReqHeight = 544;			// the Vita's screen (larger modes are not offered)
+#elif defined(MA_PS5_APP)
+static int _nReqWidth = 1920, _nReqHeight = 1080;
+#else
 static int _nReqWidth = 1280, _nReqHeight = 960;
+#endif
 static bool _bFullscreen = false;
 static bool _bBorderless = false;
 static bool _bModeArg = false, _bResArg = false;	// the command line chose these; settings.ini is not used for them
@@ -120,14 +126,32 @@ static void _LogFlush( void )
 	if( _pLog ) fflush( _pLog );
 }
 
+#if defined(__vita__)
+extern "C" { extern volatile int g_nVitaCrumb; extern volatile const char *g_pszVitaCrumbText; }	// platform_vita.cpp watchdog
+#define _CRUMB( n ) ( g_nVitaCrumb = ( n ) )
+#else
+#define _CRUMB( n ) ( (void)0 )
+#endif
+// A platform backend may take over the console output (port/ps5app/platform_ps5app.cpp: log file,
+// kernel log and the PC listener, since its stdout goes nowhere).
+extern "C" void port_ConsoleLogHook( const char *psz ) __attribute__(( weak ));
 static void _LogV( const char *pszFormat, va_list Args )
 {
 	char szBuf[2048];
+	_CRUMB( 1 );
 	_vsnprintf( szBuf, sizeof(szBuf) - 1, pszFormat, Args );
 	szBuf[sizeof(szBuf) - 1] = 0;
+#if defined(__vita__)
+	static char szLast[64]; strncpy( szLast, szBuf, 63 ); g_pszVitaCrumbText = szLast;
+#endif
+	_CRUMB( 2 );
 	std::lock_guard<std::recursive_mutex> g( _LogLock );
-	fputs( szBuf, stdout );
+	_CRUMB( 3 );
+	if( port_ConsoleLogHook ) port_ConsoleLogHook( szBuf );		// the PS5 app: its own log sinks
+	else fputs( szBuf, stdout );
+	_CRUMB( 4 );
 	if( _pLog ) fputs( szBuf, _pLog );
+	_CRUMB( 5 );
 }
 
 static void _Log( const char *pszFormat, ... )
@@ -514,15 +538,24 @@ static bool _PickVideoMode( FVidWin_t *pWin )
 // main
 // ---------------------------------------------------------------------------
 
+// Start-up milestones for consoles whose stdout goes nowhere visible (the PS5 app's log hook).
+static void _Crumb( const char *psz ) { if( port_ConsoleLogHook ) port_ConsoleLogHook( psz ); }
+
 static int _Main( int argc, char **argv )
 {
+	_Crumb( "[main] game thread started\n" );
 	_nMainThreadId = GetCurrentThreadId();
+	_Crumb( "[main] thread id ok\n" );
 	_InstallCrashHandlers();
+	_Crumb( "[main] crash handlers ok\n" );
 	setvbuf( stdout, NULL, _IOLBF, 0 );
+	_Crumb( "[main] platform init\n" );
 	posix_PlatformInit();
+	_Crumb( "[main] platform ready\n" );
 
 	if( !_ParseArgs( argc, argv ) )
 	{
+		_Crumb( "[main] bad arguments\n" );
 		return 2;
 	}
 	fmovie2_SetAudioEnabled( !_bNoAudio && !_bMute );
@@ -637,6 +670,11 @@ static int _Main( int argc, char **argv )
 	{
 		_bFullscreen = pcdisplay_Mode() == PCDISPLAY_FULLSCREEN;
 		_bBorderless = pcdisplay_Mode() == PCDISPLAY_BORDERLESS;
+#if defined(__vita__)
+		// The windowed modes are a fixed 4:3 list larger than the 960x544 screen (the window would
+		// not fit): run fullscreen at the screen's own mode.
+		_bFullscreen = true; _bBorderless = false;
+#endif
 	}
 	const int nDesktopWidth = GetSystemMetrics( SM_CXSCREEN ), nDesktopHeight = GetSystemMetrics( SM_CYSCREEN );
 	if( _bBorderless )
@@ -733,11 +771,12 @@ int main( int argc, char **argv )
 	static char *apszArgv[64];
 	int nArgc = 0;
 	apszArgv[nArgc++] = (char *)"ma_port";
+	_Crumb( "[main] main() entered\n" );
 	FILE *pf = fopen( _CONSOLE_ROOT "/args.txt", "r" );
 #if defined(MA_PS5_APP)
 	if( !pf ) pf = fopen( "/app0/args.txt", "r" );		// defaults shipped in the title folder
-	setenv( "MA_PORT_SAVE_DIR", _CONSOLE_ROOT "/saves", 0 );
 #endif
+	setenv( "MA_PORT_SAVE_DIR", _CONSOLE_ROOT "/saves", 0 );	// the app folder is read-only on both consoles
 	if( pf )
 	{
 		size_t n = fread( szArgs, 1, sizeof(szArgs) - 1, pf );
@@ -757,6 +796,7 @@ int main( int argc, char **argv )
 	setvbuf( stdout, NULL, _IONBF, 0 );
 	printf( "Metal Arms port (" _CONSOLE_NAME "): %d argument(s) from " _CONSOLE_ROOT "/args.txt\n", argc - 1 );
 #endif
+	_Crumb( "[main] starting the game thread\n" );
 	MainArgs Args = { argc, argv };
 	int nResult = 1;
 	if( port_RunOnLowStack( _MainTrampoline, &Args, 16u << 20, &nResult ) != 0 )

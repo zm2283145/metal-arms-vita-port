@@ -1467,7 +1467,11 @@ BOOL fdx8vid_HaveFocus( void )
 {
 	FASSERT( _bModuleInitialized );
 	FASSERT( FVid_bOnline );
+#if defined(MA_PS5) || defined(MA_VITA)
+	return TRUE;		// consoles: no window manager sends focus messages, and the game always has the screen
+#else
 	return _bHaveFocus && !_bMinimized;
+#endif
 }
 
 
@@ -2544,6 +2548,9 @@ static BOOL _CreateWindow( void )
 #endif
 
 	if( FAILED( FDX8_pD3D->CreateDevice( _CurAdapterInfo.nD3DAdapterIndex, _D3DDevType, _hWnd, _nBehaviorFlags, &_PresentationParms, &FDX8_pDev ) ) ) {
+#if defined(MA_POSIX)
+		DEVPRINTF( "fdx8vid: CreateDevice failed (%ux%u, %s).\n", _PresentationParms.BackBufferWidth, _PresentationParms.BackBufferHeight, _PresentationParms.Windowed ? "windowed" : "fullscreen" );
+#endif
 #if FANG_PLATFORM_WIN
 		DestroyWindow( _hWnd );
 		return FALSE;
@@ -2807,6 +2814,10 @@ static BOOL _CallWindowCallbackFunctions( FDX8VidEvent_e nEvent )
 				// the return code...
 				if( nEvent == FDX8VID_EVENT_WINDOW_CREATED ) 
 				{
+#if defined(MA_POSIX)
+					DEVPRINTF( "fdx8vid: window-created callback %d of %d failed (fvid_CreateWindow%+ld).\n", (int)i, (int)_nWindowCallbackCount,
+						(long)( (const char *)_ppFcnWindowCallbackTable[i] - (const char *)&fvid_CreateWindow ) );
+#endif
 					fres_ReleaseFrame( _MasterResFrame );
 
 					for( i--; i>=0; i-- ) 

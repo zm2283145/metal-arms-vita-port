@@ -11,6 +11,7 @@
 #include <GL/osmesa.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <vector>
 
 static OSMesaContext s_Ctx;
@@ -55,6 +56,12 @@ void posix_PlatformInit( void )
 void posix_PlatformShutdown( void ) {}
 void port_PosixPumpEvents( void ) {}
 void port_PosixWarpMouse( int, int ) {}
-bool port_PosixGetPadState( DWORD, XINPUT_STATE * ) { return false; }
+// MA_PORT_FAKE_PAD=1: pad 0 is connected with nothing pressed (exercises the pad paths the consoles take).
+bool port_PosixGetPadState( DWORD n, XINPUT_STATE *p )
+{
+	if( n != 0 || !getenv( "MA_PORT_FAKE_PAD" ) ) return false;
+	memset( p, 0, sizeof(*p) );
+	return true;
+}
 void port_PosixCaptureMouse( bool ) {}
 void port_PosixShowCursor( bool ) {}

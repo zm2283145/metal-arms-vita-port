@@ -458,6 +458,7 @@ public:
 	BOOL StartWeaponSelect(u32 uWhichSide, CInventory *pInventory, BOOL bDelay);		// 0 = primary, 1 = secondary.
 #if defined(MA_PC_INPUT)
 	BOOL PcWeaponSelectTap(u32 uWhichSide, CInventory *pInventory, BOOL bCycle);
+	int GetHudModeForPort( void ) const { return (int)m_eCurHudMode; }	// diagnostics
 #endif
 	FINLINE BOOL IsWSActive()
 	{

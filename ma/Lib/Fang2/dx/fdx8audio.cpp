@@ -4193,6 +4193,12 @@ void _ApplyRealEmittersChanges( FLinkRoot_t *poVirtualEmittersListActive ) {
 					poWave = (FDataWvbFile_Wave_t *)poVirtualEmitter->oWaveHandle;
 
 					if( poVirtualEmitter->uProperties & _EMITTER_PROPERTIES_LOOPING ) {
+#if FANG_WINGC
+						// Diagnostics: which sounds loop (stuck-sound reports).
+						DEVPRINTF( "[ FAUDIO ] loop '%s' (%s, %.1f s of %.1f s planned, %.0f Hz)\n", poWave->szName,
+							poVirtualEmitter->poRealEmitter->poDS3DBuffer ? "3D" : "2D", poWave->fLengthInSeconds,
+							poVirtualEmitter->fSecondsToPlay, poWave->fFreqHz );
+#endif
 						pDSBuffer->Play( 0, 0, DSBPLAY_LOOPING );
 					} else {
 						pDSBuffer->Play( 0, 0, 0 );

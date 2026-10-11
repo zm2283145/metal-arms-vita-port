@@ -1047,6 +1047,11 @@ void game_ControlModeWork() {
 					const u32 uLatches = Gamepad_aapSample[nControlIndex][ _anSelectAction[uSide] ]->uLatches;
 					const u32 uAction = _aaWeaponSelectButton[nPlayer][uSide].Work( uLatches, FLoop_fRealPreviousLoopSecs );
 					CInventory *pInventory = ((CBot *)pSelectBody)->m_pInventory;
+					if( uAction != _WSINPUT_NONE ) {
+						DEVPRINTF( "Port: weapon select side %u: %s (hud mode %d, %u weapons, loop %.4f s)\n", uSide,
+							uAction == _WSINPUT_OPEN ? "open" : uAction == _WSINPUT_CYCLE ? "cycle" : "tap",
+							(int)pHud->GetHudModeForPort(), pInventory ? pInventory->m_auNumWeapons[uSide] : 0, FLoop_fRealPreviousLoopSecs );
+					}
 					if( uAction == _WSINPUT_OPEN )
 						bStarted = pHud->StartWeaponSelect( uSide, pInventory, FALSE );
 					else if( uAction == _WSINPUT_TAP || uAction == _WSINPUT_CYCLE )
@@ -2097,9 +2102,14 @@ static void _DrawHUD_OrthoForAll( void ) {
 
 	MultiplayerMgr.Draw();
 
+#if defined(MA_PC_INPUT)
+	// The port turns the developer overlays off, which also hid "Checkpoint Saved": always show it.
+	checkpoint_Draw();
+#else
 	if( Gameloop_bDrawDebugInfo ) {// allows the user to turn off some elements so that we can capture better screenshots
 		checkpoint_Draw();
 	}
+#endif
 
 	// Draw the space between viewports if appropriate
 	splitscreen_DrawBorders();	

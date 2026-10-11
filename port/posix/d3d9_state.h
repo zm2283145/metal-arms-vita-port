@@ -6,6 +6,7 @@
 //   - the OpenGL device (port/gl/d3d9_gl.cpp): mirrors resources into GL objects (each resource has
 //     a version that changes on every write and a GPU link the GL device owns) and draws.
 #pragma once
+#include <stdlib.h>
 #include "windows.h"
 #include "d3d9_null_base.h"
 
@@ -74,6 +75,9 @@ public:
 	}
 	HRESULT Unlock() override
 	{
+		// The engine writes past the range it locks (its HUD and draw-utility buffers; real D3D maps
+		// the whole buffer, so that works there): everything from the lock offset on is dirty.
+		nLockHi = (UINT)mem.size();
 		if( nDirtyLo == nDirtyHi ) { nDirtyLo = nLockLo; nDirtyHi = nLockHi; }
 		else { if( nLockLo < nDirtyLo ) nDirtyLo = nLockLo; if( nLockHi > nDirtyHi ) nDirtyHi = nLockHi; }
 		nVersion++;

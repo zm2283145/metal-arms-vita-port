@@ -47,7 +47,7 @@ test "$(grep -Fc "$heap_default" "$heap_source")" = 1
 sed -i "s/$heap_default/write_u64(result.data, result.heap_size, 0x10000000ULL);/" "$heap_source"
 link_script="$app/tools/build.sh"
 test "$(grep -Fc -- '--eh-frame-hdr \' "$link_script")" = 1
-sed -i 's/--eh-frame-hdr \\/--eh-frame-hdr --wrap=malloc --wrap=calloc --wrap=realloc --wrap=free --wrap=posix_memalign --wrap=memalign --wrap=aligned_alloc --wrap=malloc_usable_size \\/' "$link_script"
+sed -i 's/--eh-frame-hdr \\/--eh-frame-hdr --wrap=malloc --wrap=calloc --wrap=realloc --wrap=free --wrap=posix_memalign --wrap=memalign --wrap=aligned_alloc --wrap=malloc_usable_size --wrap=pthread_create \\/' "$link_script"
 cp "$template/tooling/native/ps5-pie.ld" "$app/tooling/native/ps5-pie-base.ld"
 cp "$glsrc/native-app/ps5-pie.ld" "$app/tooling/native/ps5-pie.ld"
 cp "$glsrc/native-app/app-symbols.map" "$app/tooling/native/app-symbols.map"

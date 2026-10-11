@@ -30,10 +30,12 @@ set(CMAKE_AR ${VITASDK}/bin/arm-vita-eabi-ar CACHE FILEPATH "")
 set(CMAKE_RANLIB ${VITASDK}/bin/arm-vita-eabi-ranlib CACHE FILEPATH "")
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
-set(_VITA_TARGET "--target=armv7a-none-eabihf -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard -mthumb -femulated-tls --sysroot=${VITASDK}/arm-vita-eabi -D__vita__ -D__arm__ -isystem ${VITASDK}/arm-vita-eabi/include")
+set(_VITA_TARGET "--target=armv7a-none-eabihf -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard -mthumb -femulated-tls -fsigned-char --sysroot=${VITASDK}/arm-vita-eabi -D__vita__ -D__arm__ -isystem ${VITASDK}/arm-vita-eabi/include")
 set(CMAKE_C_FLAGS_INIT "${_VITA_TARGET}")
 set(CMAKE_CXX_FLAGS_INIT "-isystem ${_VITA_CXX} -isystem ${_VITA_CXX}/arm-vita-eabi ${_VITA_TARGET}")
 
+# -fsigned-char: plain char (and MSVC's __int8, which clang maps to char) is signed, as on x86; ARM
+# defaults to unsigned, which turned the engine's s8 "-1 = none" markers into 255.
 # -femulated-tls: thread_local goes through libgcc's __emutls (the Vita runtime has no __aeabi_read_tp).
 # The game keeps MSVC's 2-byte wchar_t and 4-byte enums, so the linker's notes about vitasdk's
 # 4-byte wchar_t / short enums are expected (no wchar_t or enum-typed field crosses into its libraries).

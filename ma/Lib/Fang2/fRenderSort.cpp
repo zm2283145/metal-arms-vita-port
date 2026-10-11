@@ -1,3 +1,4 @@
+#include <stdlib.h>
 //////////////////////////////////////////////////////////////////////////////////////
 // fRenderSort.cpp - Fang module for managing the ordering of render
 //
@@ -1680,7 +1681,9 @@ void frs_FlushRenderLists( void )
 	}
 	#endif
 	
-	if ( FRS_bRenderFlags & FRS_RENDER_SHADOWS )
+	static int _nNoShadow = -1;
+	if( _nNoShadow < 0 ) { const char *e = getenv( "MA_PORT_NOSHADOW" ); _nNoShadow = ( e && *e == '1' ) ? 1 : 0; }
+	if ( ( FRS_bRenderFlags & FRS_RENDER_SHADOWS ) && !_nNoShadow )
 	{
 		fshadow_BeginShadowRender();
 		// Setup the world space model matrices

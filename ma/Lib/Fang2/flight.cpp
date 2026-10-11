@@ -797,6 +797,7 @@ BOOL CFLight::AllocAndSetPerPixelTexture( const char *pszTextureName )
 	}
 		
 	m_pProjectionTex->SetTexDef( pTexDef );
+	DEVPRINTF( "[light] spot projects texture '%s'\n", pszTextureName );
 	
 	return TRUE;	
 }

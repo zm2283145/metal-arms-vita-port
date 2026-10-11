@@ -30,6 +30,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 extern "C" {
@@ -43,6 +44,7 @@ int sceAudioOutInit( void );
 int sceAudioOutOpen( int user, int type, int index, uint32_t len, uint32_t freq, uint32_t param );
 int sceAudioOutOutput( int handle, const void *p );
 int sceAudioOutClose( int handle );
+int sceKernelDebugOutText( int channel, const char *text );
 }
 // (ps5-opengl's native-app/app_heap.c is not linked: the low arena serves every malloc in the
 // program, the OpenGL runtime's included; see port/ps5app/mkapp.sh.)
@@ -60,9 +62,13 @@ int s_nLogSocket = -1;
 int s_nNetFailures;
 pthread_mutex_t s_LogLock = PTHREAD_MUTEX_INITIALIZER;
 
+time_t s_nNextConnect;
+
+// The network may not be up when the first lines are written: retry every few seconds.
 int _ConnectLog( void )
 {
-	if( !MA_PS5_LOG_HOST[0] || s_nNetFailures >= 3 ) return -1;
+	if( !MA_PS5_LOG_HOST[0] || s_nNetFailures >= 20 || time( nullptr ) < s_nNextConnect ) return -1;
+	s_nNextConnect = time( nullptr ) + 3;
 	int fd = socket( AF_INET, SOCK_STREAM, 0 );
 	if( fd < 0 ) return -1;
 	struct timeval tv = { 2, 0 };
@@ -76,9 +82,23 @@ int _ConnectLog( void )
 	return fd;
 }
 
+// Lines also go to the kernel log (a klog reader sees them even when the file and the network do not work).
+void _KlogWrite( const char *p, size_t n )
+{
+	char line[1024];
+	while( n )
+	{
+		const size_t k = n < sizeof(line) - 1 ? n : sizeof(line) - 1;
+		memcpy( line, p, k ); line[k] = 0;
+		sceKernelDebugOutText( 0, line );
+		p += k; n -= k;
+	}
+}
+
 void _LogWrite( const char *p, size_t n )
 {
 	pthread_mutex_lock( &s_LogLock );
+	_KlogWrite( p, n );
 	if( s_pLogFile ) { fwrite( p, 1, n, s_pLogFile ); fflush( s_pLogFile ); }
 	if( s_nLogSocket < 0 ) s_nLogSocket = _ConnectLog();
 	while( s_nLogSocket >= 0 && n )
@@ -88,6 +108,14 @@ void _LogWrite( const char *p, size_t n )
 		p += k; n -= (size_t)k;
 	}
 	pthread_mutex_unlock( &s_LogLock );
+}
+
+// The backend's own messages take the same route.
+void _PsLog( const char *fmt, ... )
+{
+	char sz[1024];
+	va_list a; va_start( a, fmt ); vsnprintf( sz, sizeof(sz), fmt, a ); va_end( a );
+	_LogWrite( sz, strlen( sz ) );
 }
 
 void *_LogThread( void *pArg )
@@ -117,14 +145,17 @@ __attribute__(( constructor )) void _StartLog( void )
 		setvbuf( stdout, nullptr, _IONBF, 0 );
 		setvbuf( stderr, nullptr, _IONBF, 0 );
 	}
-	else if( s_pLogFile )
+	else
 	{
-		fclose( s_pLogFile );
-		s_pLogFile = nullptr;
-		freopen( "/download0/ma_ps5.log", "a", stdout );
-		freopen( "/download0/ma_ps5.log", "a", stderr );
+		// No pipe here: the game's log goes through port_ConsoleLogHook; raw stdout/stderr (libc
+		// and driver messages) get their own file.
+		sceKernelDebugOutText( 0, "[ps5] no stdout pipe; game log via the log hook\n" );
+		freopen( "/download0/stdout.log", "w", stdout );
+		freopen( "/download0/stderr.log", "w", stderr );
 	}
-	printf( "Metal Arms PS5 app: log started%s%s\n", MA_PS5_LOG_HOST[0] ? ", streaming to " : "", MA_PS5_LOG_HOST );
+	char sz[160];
+	snprintf( sz, sizeof(sz), "Metal Arms PS5 app: log started%s%s\n", MA_PS5_LOG_HOST[0] ? ", streaming to " : "", MA_PS5_LOG_HOST );
+	_LogWrite( sz, strlen( sz ) );
 }
 
 // ---- OpenGL (EGL) -------------------------------------------------------------
@@ -150,21 +181,21 @@ bool _MakeContext( int, int, bool )
 	if( s_Display == EGL_NO_DISPLAY || !eglInitialize( s_Display, &nMajor, &nMinor ) || !eglBindAPI( EGL_OPENGL_API ) ||
 		!eglChooseConfig( s_Display, aConfig, &config, 1, &nCount ) || nCount != 1 )
 	{
-		printf( "[ps5] EGL initialisation failed: 0x%04x\n", (unsigned)eglGetError() );
+		_PsLog( "[ps5] EGL initialisation failed: 0x%04x\n", (unsigned)eglGetError() );
 		return false;
 	}
 	s_Surface = eglCreateWindowSurface( s_Display, config, (EGLNativeWindowType)0, nullptr );
 	s_Context = eglCreateContext( s_Display, config, EGL_NO_CONTEXT, aContext );
 	if( s_Surface == EGL_NO_SURFACE || s_Context == EGL_NO_CONTEXT || !eglMakeCurrent( s_Display, s_Surface, s_Surface, s_Context ) )
 	{
-		printf( "[ps5] EGL surface/context failed: 0x%04x\n", (unsigned)eglGetError() );
+		_PsLog( "[ps5] EGL surface/context failed: 0x%04x\n", (unsigned)eglGetError() );
 		return false;
 	}
 	eglQuerySurface( s_Display, s_Surface, EGL_WIDTH, &s_nWinW );
 	eglQuerySurface( s_Display, s_Surface, EGL_HEIGHT, &s_nWinH );
 	const char *pszVsync = getenv( "MA_PORT_VSYNC" );
 	eglSwapInterval( s_Display, pszVsync ? atoi( pszVsync ) : 1 );
-	printf( "[ps5] EGL %d.%d, window %dx%d\n", nMajor, nMinor, (int)s_nWinW, (int)s_nWinH );
+	_PsLog( "[ps5] EGL %d.%d, window %dx%d\n", nMajor, nMinor, (int)s_nWinW, (int)s_nWinH );
 	return true;
 }
 void *_GetProc( const char *psz ) { return (void *)eglGetProcAddress( psz ); }
@@ -174,7 +205,7 @@ void _Swap( void )
 	if( !eglSwapBuffers( s_Display, s_Surface ) )
 	{
 		static int nLogged;
-		if( nLogged++ < 8 ) printf( "[ps5] eglSwapBuffers failed: 0x%04x\n", (unsigned)eglGetError() );
+		if( nLogged++ < 8 ) _PsLog( "[ps5] eglSwapBuffers failed: 0x%04x\n", (unsigned)eglGetError() );
 	}
 }
 
@@ -227,7 +258,7 @@ void _DetectPads( void )
 			PadSlot &s = s_aPads[i];
 			if( s.nUser >= 0 ) continue;
 			s.nHandle = scePadOpen( u, 0, 0, nullptr );
-			printf( "[ps5] pad %d: user 0x%08x -> handle 0x%x\n", i, u, (unsigned)s.nHandle );
+			_PsLog( "[ps5] pad %d: user 0x%08x -> handle 0x%x\n", i, u, (unsigned)s.nHandle );
 			if( s.nHandle >= 0 ) s.nUser = u; else s.nHandle = -1;
 			break;
 		}
@@ -244,14 +275,28 @@ SHORT _Axis( uint8_t v, bool bFlip )
 // ---- audio ----------------------------------------------------------------------
 // The mixer hands over 480-frame blocks; SceAudioOut takes 256-frame multiples: 512-frame grains
 // (10.7 ms). sceAudioOutOutput blocks until the port wants data, which paces the mixer.
-const int kGrain = 512;
+// 1024 frames (21 ms) per output call: when the mixer is late the port replays its last grain
+// (a stuck, repeating sound), so the grain is long enough to ride out the game's slow frames.
+const int kGrain = 1024;
 int s_nAudio = -1;
 int16_t s_aAudio[kGrain * 2];
 int s_nAudioFill;
 
+extern "C" int scePthreadSetprio( void *thread, int prio );
+extern "C" void *scePthreadSelf( void );
+
 bool _AudioSink( void *, const int16_t *pFrames, int nFrames )
 {
 	if( s_nAudio < 0 ) return false;
+	static bool s_bPrio;
+	if( !s_bPrio )
+	{
+		// The mixer thread calls this: run it above the game's threads (256 is the highest priority,
+		// 700 the default) so busy frames cannot starve the audio port.
+		s_bPrio = true;
+		const int e = scePthreadSetprio( scePthreadSelf(), 300 );
+		_PsLog( "[ps5] audio mixer thread priority 300: 0x%x\n", (unsigned)e );
+	}
 	while( nFrames > 0 )
 	{
 		const int n = nFrames < kGrain - s_nAudioFill ? nFrames : kGrain - s_nAudioFill;
@@ -264,22 +309,42 @@ bool _AudioSink( void *, const int16_t *pFrames, int nFrames )
 
 } // namespace
 
+extern "C" uint64_t port_Ps5LibcMonotonicNs( void );		// win32_posix.cpp
+extern "C" uint64_t port_Ps5TscNs( void );
+
+// Everything the game logs (main_posix.cpp _LogV, the OpenGL device): file, kernel log, PC.
+extern "C" void port_ConsoleLogHook( const char *psz ) { _LogWrite( psz, strlen( psz ) ); }
+
 // ---------------------------------------------------------------------------
 // Backend interface (platform_posix.h, win32_posix_platform.h)
 // ---------------------------------------------------------------------------
 void posix_PlatformInit( void )
 {
+	// Mesa's on-disk shader cache: shaders compiled once are not compiled again on later runs.
+	mkdir( "/download0/mesa_cache", 0777 );
+	setenv( "MESA_SHADER_CACHE_DIR", "/download0/mesa_cache", 0 );
+	setenv( "MESA_SHADER_CACHE_MAX_SIZE", "256M", 0 );
+	{
+		// How the two clocks advance across 100 ms (diagnostics: the game's timing uses the TSC).
+		const uint64_t a0 = port_Ps5LibcMonotonicNs(), b0 = port_Ps5TscNs();
+		usleep( 100000 );
+		const uint64_t a1 = port_Ps5LibcMonotonicNs(), b1 = port_Ps5TscNs();
+		_PsLog( "[ps5] clocks over usleep(100 ms): libc monotonic %.3f ms, TSC %.3f ms\n", ( a1 - a0 ) / 1e6, ( b1 - b0 ) / 1e6 );
+	}
+	_PsLog( "[ps5] user service\n" );
 	int e = sceUserServiceInitialize( nullptr );
-	if( e != 0 && e != (int)0x80960003 ) printf( "[ps5] sceUserServiceInitialize: 0x%08x\n", (unsigned)e );
-	if( ( e = scePadInit() ) != 0 ) printf( "[ps5] scePadInit: 0x%08x\n", (unsigned)e );
+	if( e != 0 && e != (int)0x80960003 ) _PsLog( "[ps5] sceUserServiceInitialize: 0x%08x\n", (unsigned)e );
+	_PsLog( "[ps5] pads\n" );
+	if( ( e = scePadInit() ) != 0 ) _PsLog( "[ps5] scePadInit: 0x%08x\n", (unsigned)e );
 	else { s_bPadsReady = true; _DetectPads(); }
 	port_PosixSetDisplaySize( 1920, 1080 );
 	port_PosixInstallPresentTools();
 	port_GLInstall( &s_GLPlatform );
+	_PsLog( "[ps5] audio\n" );
 	e = sceAudioOutInit();
-	if( e != 0 && e != (int)0x8026000e ) printf( "[ps5] sceAudioOutInit: 0x%08x\n", (unsigned)e );
+	if( e != 0 && e != (int)0x8026000e ) _PsLog( "[ps5] sceAudioOutInit: 0x%08x\n", (unsigned)e );
 	s_nAudio = sceAudioOutOpen( 0xff, 0, 0, kGrain, 48000, 1 /* S16 stereo */ );
-	printf( "[ps5] sceAudioOutOpen: 0x%x\n", (unsigned)s_nAudio );
+	_PsLog( "[ps5] sceAudioOutOpen: 0x%x\n", (unsigned)s_nAudio );
 	if( s_nAudio > 0 ) port_PosixAudioSetSink( _AudioSink, nullptr );
 	else s_nAudio = -1;
 }
@@ -295,6 +360,40 @@ void port_PosixPumpEvents( void ) {}
 void port_PosixWarpMouse( int, int ) {}
 void port_PosixCaptureMouse( bool ) {}
 void port_PosixShowCursor( bool ) {}
+
+// L3 + R3: the next frame goes to the PC (TCP 18201, tools/ps5/shot_listener.ps1) as a BMP.
+const int kShotPort = 18201;
+void _SendShot( const void *pPixels, unsigned w, unsigned h, unsigned nPitch )
+{
+	if( !MA_PS5_LOG_HOST[0] || !pPixels || !w || !h ) return;
+	const int fd = socket( AF_INET, SOCK_STREAM, 0 );
+	if( fd < 0 ) return;
+	struct timeval tv = { 5, 0 };
+	setsockopt( fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv) );
+	sockaddr_in a;
+	memset( &a, 0, sizeof(a) );
+	a.sin_family = AF_INET;
+	a.sin_port = htons( kShotPort );
+	inet_pton( AF_INET, MA_PS5_LOG_HOST, &a.sin_addr );
+	if( connect( fd, (sockaddr *)&a, sizeof(a) ) != 0 ) { close( fd ); _PsLog( "[ps5] screenshot: no listener on the PC (port %d)\n", kShotPort ); return; }
+	#pragma pack( push, 1 )
+	struct { uint16_t bfType; uint32_t bfSize; uint32_t bfReserved; uint32_t bfOffBits;
+			 uint32_t biSize; int32_t biWidth, biHeight; uint16_t biPlanes, biBitCount; uint32_t biCompression, biSizeImage;
+			 int32_t biXPels, biYPels; uint32_t biClrUsed, biClrImportant; } hdr;
+	#pragma pack( pop )
+	memset( &hdr, 0, sizeof(hdr) );
+	hdr.bfType = 0x4d42; hdr.bfOffBits = sizeof(hdr); hdr.bfSize = sizeof(hdr) + w * h * 4;
+	hdr.biSize = 40; hdr.biWidth = (int32_t)w; hdr.biHeight = -(int32_t)h; hdr.biPlanes = 1; hdr.biBitCount = 32; hdr.biSizeImage = w * h * 4;
+	bool bOk = send( fd, &hdr, sizeof(hdr), 0 ) == (ssize_t)sizeof(hdr);
+	for( unsigned y = 0; bOk && y < h; y++ )
+	{
+		const char *pRow = (const char *)pPixels + (size_t)y * nPitch;
+		size_t left = (size_t)w * 4;
+		while( left && bOk ) { const ssize_t k = send( fd, pRow, left, 0 ); if( k <= 0 ) bOk = false; else { pRow += k; left -= (size_t)k; } }
+	}
+	close( fd );
+	_PsLog( "[ps5] screenshot %ux%u %s\n", w, h, bOk ? "sent" : "failed" );
+}
 
 bool port_PosixGetPadState( DWORD n, XINPUT_STATE *p )
 {
@@ -329,6 +428,10 @@ bool port_PosixGetPadState( DWORD n, XINPUT_STATE *p )
 	g.sThumbLY = _Axis( d.ly, true );		// ScePad: down is 255; XInput: up is positive
 	g.sThumbRX = _Axis( d.rx, false );
 	g.sThumbRY = _Axis( d.ry, true );
+	{
+		const WORD kBoth = XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB;
+		if( ( g.wButtons & kBoth ) == kBoth && ( s.last.wButtons & kBoth ) != kBoth ) port_PosixRequestShot( _SendShot );
+	}
 	if( memcmp( &g, &s.last, sizeof(g) ) ) { s.nPacket++; s.last = g; }
 	p->dwPacketNumber = s.nPacket;
 	p->Gamepad = g;

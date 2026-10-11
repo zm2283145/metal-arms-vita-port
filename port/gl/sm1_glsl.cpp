@@ -9,8 +9,10 @@
 #include "sm1_glsl.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <vector>
+#include <algorithm>
 
 namespace {
 
@@ -167,6 +169,9 @@ struct Translator
 		if( !bPixel && d.Type() == REG_ADDR_TEX )			// mov a0.x: round to nearest
 			return "\ta0 = int(floor((" + e + ").x + 0.5));\n";
 		const std::string m = MaskSuffix( d.Mask() );
+		// The shadow and flashlight vertex shaders compute oTn.w alone (dp4 oTn.w): a projective
+		// coordinate, divided on the original hardware; the pixel stage divides it here.
+		if( !bPixel && d.Type() == REG_TEXCRDOUT && d.Mask() == 0x8 ) info.nTexQMask |= 1u << ( d.Num() & 7 );
 		return "\t" + dn + m + " = (" + e + ")" + m + ";\n";
 	}
 
@@ -197,9 +202,15 @@ struct Translator
 		char sz[256];
 		info.nTexStageMask |= 1u << nStage;
 		if( nCube & ( 1u << nStage ) ) snprintf( sz, sizeof(sz), "textureCube(s%d, (%s).xyz)", nStage, coord.c_str() );
+		else if( coord.size() == 3 && coord[0] == 'v' && coord[1] == 't' && ( nSigned >> 8 ) & ( 0x111u << nStage ) )
+		{
+			// D3DTTFF_PROJECTED on this stage (ps 1.x still honours it): divide by w, z or y.
+			const char q = ( nSigned >> 8 ) & ( 1u << nStage ) ? 'w' : ( nSigned >> 12 ) & ( 1u << nStage ) ? 'z' : 'y';
+			snprintf( sz, sizeof(sz), "texture2D(s%d, (%s).xy / (%s).%c)", nStage, coord.c_str(), coord.c_str(), q );
+		}
 		else snprintf( sz, sizeof(sz), "texture2D(s%d, (%s).xy)", nStage, coord.c_str() );
 		std::string s = sz;
-		if( nSigned & ( 1u << nStage ) ) s = "d3d_signed(" + s + ")";
+		if( nSigned & ( 1u << nStage ) & 0xFFu ) s = "d3d_signed(" + s + ")";
 		return s;
 	}
 
@@ -420,10 +431,14 @@ bool sm1_Translate( const uint32_t *pTokens, uint32_t nCubeMask, uint32_t nSigne
 	std::string s;
 	if( !t.bPixel )
 	{
-		s += "uniform vec4 vc[96];\n";
-		s += "uniform vec4 u_bgra[4];\n";
+		// Only the registers the shader reads (all 96 with relative addressing): vitaGL copies a
+		// program's whole uniform block for every draw, so a 96-register array costs 1.5 KB a draw.
+		if( getenv( "MA_PORT_GL_FULLVC" ) ) t.info.nMaxConst = 95;
+		s += "uniform vec4 vc[" + std::to_string( std::max( t.info.nMaxConst + 1, 1 ) ) + "];\n";
+		s += "uniform vec4 u_bgra[4];\nuniform vec4 u_incount[4];\n";
+		s += "vec4 d3d_fill( vec4 v, float n ) { return vec4( v.x, n > 1.5 ? v.y : 0.0, n > 2.5 ? v.z : 0.0, n > 3.5 ? v.w : 1.0 ); }\n";
 		for( int i = 0; i < 16; i++ ) if( t.info.nInputMask & ( 1u << i ) ) s += "attribute vec4 d3d_in" + std::to_string( i ) + ";\n";
-		s += "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3;\n";
+		s += "varying vec4 vd0;\nvarying vec4 vd1;\nvarying vec4 vt0;\nvarying vec4 vt1;\nvarying vec4 vt2;\nvarying vec4 vt3;\n";
 		s += "float d3d_rcp( float x ) { return x == 0.0 ? 3.4e38 : 1.0 / x; }\n";
 		s += "float d3d_rsq( float x ) { float a = abs(x); return a == 0.0 ? 3.4e38 : inversesqrt(a); }\n";
 		s += "float d3d_log( float x ) { float a = abs(x); return a == 0.0 ? -3.4e38 : log2(a); }\n";
@@ -439,7 +454,7 @@ bool sm1_Translate( const uint32_t *pTokens, uint32_t nCubeMask, uint32_t nSigne
 			{
 				// D3DCOLOR elements arrive as BGRA bytes: u_bgra selects the swizzled copy.
 				char sz[160];
-				snprintf( sz, sizeof(sz), "\tvec4 v%d = mix(d3d_in%d, d3d_in%d.zyxw, u_bgra[%d].%c);\n", i, i, i, i / 4, "xyzw"[i % 4] );
+				snprintf( sz, sizeof(sz), "\tvec4 v%d = d3d_fill(mix(d3d_in%d, d3d_in%d.zyxw, u_bgra[%d].%c), u_incount[%d].%c);\n", i, i, i, i / 4, "xyzw"[i % 4], i / 4, "xyzw"[i % 4] );
 				s += sz;
 			}
 		s += "\tint a0 = 0;\n\tfloat ofog = 1.0, opts = 1.0;\n";
@@ -455,7 +470,7 @@ bool sm1_Translate( const uint32_t *pTokens, uint32_t nCubeMask, uint32_t nSigne
 		s += "uniform vec4 pc[8];\nuniform vec4 u_bumpmat[4];\n";
 		for( int i = 0; i < 4; i++ )
 			s += std::string( "uniform " ) + ( ( nCubeMask & ( 1u << i ) ) ? "samplerCube" : "sampler2D" ) + " s" + std::to_string( i ) + ";\n";
-		s += "varying vec4 vd0, vd1, vt0, vt1, vt2, vt3;\n";
+		s += "varying vec4 vd0;\nvarying vec4 vd1;\nvarying vec4 vt0;\nvarying vec4 vt1;\nvarying vec4 vt2;\nvarying vec4 vt3;\n";
 		s += "vec4 d3d_signed( vec4 t ) { return vec4((t.xy * 255.0 - 128.0) / 127.0, t.zw); }\n";
 		s += t.decls;
 		s += "vec4 d3d_ps() {\n";

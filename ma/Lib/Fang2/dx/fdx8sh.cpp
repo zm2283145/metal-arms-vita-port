@@ -5899,6 +5899,23 @@ FSTATIC BOOL _BuildD3DLight( D3DLIGHT8 *pD3DLight, CFLight *pLight, BOOL bPerPix
 						if (pLight->m_pProjectionTex->GetTexDef()->pTexData)
 						{
 							_aPerPixelSpotLights[ _nPerPixelSpot ].pDXTex = (LPDIRECT3DTEXTURE8)pLight->m_pProjectionTex->GetTexDef()->pTexData->pD3DTexture;
+							if( getenv( "MA_PORT_DUMPLIGHTTEX" ) )
+							{
+								static void *_apDumped[16]; static int _nDumped = 0; int k;
+								LPDIRECT3DTEXTURE8 pT = _aPerPixelSpotLights[ _nPerPixelSpot ].pDXTex;
+								for( k = 0; k < _nDumped && _apDumped[k] != pT; k++ ) {}
+								if( k == _nDumped && _nDumped < 16 )
+								{
+									_apDumped[_nDumped++] = pT;
+									D3DSURFACE_DESC d; D3DLOCKED_RECT lr;
+									if( pT->GetLevelDesc( 0, &d ) == D3D_OK && pT->LockRect( 0, &lr, NULL, D3DLOCK_READONLY ) == D3D_OK )
+									{
+										char sz[256]; sprintf( sz, "%s/%s_%ux%u_f%u_p%d.raw", getenv( "MA_PORT_DUMPLIGHTTEX" ), pLight->m_pProjectionTex->GetTexDef()->TexInfo.szName, d.Width, d.Height, (unsigned)d.Format, (int)lr.Pitch );
+										FILE *f = fopen( sz, "wb" ); if( f ) { fwrite( lr.pBits, 1, lr.Pitch * d.Height, f ); fclose( f ); }
+										pT->UnlockRect( 0 );
+									}
+								}
+							}
 						}
 					}
 				}

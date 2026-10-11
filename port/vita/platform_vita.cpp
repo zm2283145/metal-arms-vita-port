@@ -16,10 +16,17 @@
 #include "gl/gl_platform.h"
 
 #include <vitaGL.h>
+#pragma push_macro( "FAR" )
+#undef FAR
+#include <kubridge.h>
+#pragma pop_macro( "FAR" )
+#include <psp2/io/fcntl.h>
 #include <psp2/audioout.h>
 #include <psp2/ctrl.h>
 #include <psp2/touch.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/kernel/sysmem.h>
+#include <psp2/power.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,7 +35,8 @@
 // for textures and buffers) and the main thread's stack (main_posix.cpp runs the game on its own
 // thread with a 16 MB stack).
 extern "C" {
-int _newlib_heap_size_user = 300 * 1024 * 1024;
+int _newlib_heap_size_user = 192 * 1024 * 1024;	// the game (an Xbox-era title) plus its 64 MB Fang heap fit easily;
+												// vitaGL needs the rest of user memory for its pools
 unsigned int sceUserMainThreadStackSize = 1 * 1024 * 1024;
 }
 
@@ -47,8 +55,18 @@ bool _MakeContext( int, int, bool )
 	if( s_bGL ) return true;
 	vglSetupRuntimeShaderCompiler( SHARK_OPT_UNSAFE, GL_TRUE, GL_TRUE, GL_TRUE );
 	// Leave 16 MB of system RAM to the newlib heap's growth; the rest goes to vitaGL's pools.
-	s_bGL = vglInitExtended( 0, kScreenW, kScreenH, 16 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE );
-	if( !s_bGL ) fprintf( stderr, "[vita] vglInitExtended failed\n" );
+	// vglInitExtended's return value is not success: it is GL_TRUE when the requested size was
+	// larger than the display allows and a smaller one was used instead.
+	if( vglInitExtended( 0, kScreenW, kScreenH, 16 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE ) )
+		fprintf( stderr, "[vita] vitaGL used a smaller framebuffer than %dx%d\n", kScreenW, kScreenH );
+	s_bGL = true;
+	{
+		SceKernelFreeMemorySizeInfo info;
+		info.size = sizeof(info);
+		sceKernelGetFreeMemorySize( &info );
+		fprintf( stderr, "[vita] vitaGL up; free memory: user %d KB, cdram %d KB, phycont %d KB\n",
+				 info.size_user / 1024, info.size_cdram / 1024, info.size_phycont / 1024 );
+	}
 	return s_bGL;
 }
 void *_GetProc( const char *psz ) { return vglGetProcAddress( psz ); }
@@ -80,10 +98,107 @@ SHORT _Axis( unsigned char v, bool bFlip )
 	return (SHORT)( n < -32768 ? -32768 : n > 32767 ? 32767 : n );
 }
 
+// ---- thread watchdog (diagnostics) ---------------------------------------------
+// Every thread the port starts registers here; MA_PORT_WATCHDOG (on by default for now) writes each
+// one's state, wait object, priority and CPU time to ux0:data/metalarms/watchdog.txt every 2 s, so a
+// hang shows which thread is stuck and on what (blocked vs starved).
+struct WatchedThread { SceUID id; char szName[32]; };
+}
+extern "C" { volatile int g_nVitaCrumb; volatile const char *g_pszVitaCrumbText; extern volatile unsigned g_anGLCount[8]; }
+namespace {
+WatchedThread s_aWatched[32];
+volatile int s_nWatched;
+
+int _Watchdog( SceSize, void * )
+{
+	FILE *pf = fopen( "ux0:data/metalarms/watchdog.txt", "w" );
+	if( !pf ) return 0;
+	for( int nTick = 0; nTick < 90; nTick++ )
+	{
+		sceKernelDelayThread( 2 * 1000 * 1000 );
+		fprintf( pf, "--- t=%ds crumb %d '%.60s'\n    gl: draws %u, stages compiled %u, programs linked %u (%u ms), presents %u, texture uploads %u, phase %u\n",
+				 ( nTick + 1 ) * 2, g_nVitaCrumb, g_pszVitaCrumbText ? (const char *)g_pszVitaCrumbText : "",
+				 g_anGLCount[0], g_anGLCount[1], g_anGLCount[2], g_anGLCount[5], g_anGLCount[3], g_anGLCount[4], g_anGLCount[6] );
+		for( int i = 0; i < s_nWatched; i++ )
+		{
+			SceKernelThreadInfo ti;
+			memset( &ti, 0, sizeof(ti) );
+			ti.size = sizeof(ti);
+			if( sceKernelGetThreadInfo( s_aWatched[i].id, &ti ) < 0 ) { fprintf( pf, "%-12s 0x%x: gone\n", s_aWatched[i].szName, s_aWatched[i].id ); continue; }
+			fprintf( pf, "%-12s 0x%x status 0x%x wait type 0x%x id 0x%x prio 0x%x cpu %d run %llu ms\n", s_aWatched[i].szName,
+					 s_aWatched[i].id, (unsigned)ti.status, (unsigned)ti.waitType, (unsigned)ti.waitId, (unsigned)ti.currentPriority,
+					 (int)ti.currentCpuId, (unsigned long long)( ti.runClocks / 1000 ) );
+		}
+		fflush( pf );
+	}
+	fclose( pf );
+	return 0;
+}
+
+// ---- crash report ----------------------------------------------------------------
+// kubridge exception handlers: a data abort, prefetch abort or undefined instruction writes the
+// registers (and the code addresses relative to CreateThread, which tools map back to functions
+// with the ELF) to ux0:data/metalarms/crash.txt, then hands over to the system's handler.
+KuKernelExceptionHandler s_apOldHandler[3];
+
+void _CrashWrite( SceUID fd, const char *fmt, ... )
+{
+	char sz[256];
+	va_list a; va_start( a, fmt ); int n = vsnprintf( sz, sizeof(sz), fmt, a ); va_end( a );
+	if( n > 0 ) sceIoWrite( fd, sz, n < (int)sizeof(sz) ? n : (int)sizeof(sz) - 1 );
+}
+
+void _OnException( KuKernelExceptionContext *c )
+{
+	const uint32_t base = (uint32_t)(uintptr_t)&CreateThread;
+	SceUID fd = sceIoOpen( "ux0:data/metalarms/crash.txt", SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666 );
+	if( fd >= 0 )
+	{
+		_CrashWrite( fd, "exception type %u in thread 0x%x  FSR 0x%08x FAR 0x%08x\n", (unsigned)c->exceptionType, sceKernelGetThreadId(), (unsigned)c->FSR, (unsigned)( &c->FSR )[1] );
+		_CrashWrite( fd, "pc 0x%08x (CreateThread%+ld)  lr 0x%08x (CreateThread%+ld)  sp 0x%08x\n", (unsigned)c->pc, (long)( c->pc - base ), (unsigned)c->lr, (long)( c->lr - base ), (unsigned)c->sp );
+		const uint32_t *r = &c->r0;
+		for( int i = 0; i < 13; i++ ) _CrashWrite( fd, "r%-2d 0x%08x\n", i, (unsigned)r[i] );
+		const uint32_t *sp = (const uint32_t *)(uintptr_t)c->sp;
+		_CrashWrite( fd, "stack (CreateThread-relative where it looks like code):\n" );
+		for( int i = 0; i < 64; i++ )
+		{
+			const uint32_t v = sp[i];
+			if( v - base + 0x800000u < 0x1000000u ) _CrashWrite( fd, "  [%d] 0x%08x (CreateThread%+ld)\n", i, (unsigned)v, (long)( v - base ) );
+		}
+		sceIoClose( fd );
+	}
+	const SceUInt32 t = c->exceptionType < 3 ? c->exceptionType : 0;
+	if( s_apOldHandler[t] ) s_apOldHandler[t]( c );
+}
+
 } // namespace
+
+extern "C" void port_VitaWatchThread( const char *pszName )
+{
+	const int n = __sync_fetch_and_add( &s_nWatched, 1 );
+	if( n >= 32 ) return;
+	s_aWatched[n].id = sceKernelGetThreadId();
+	strncpy( s_aWatched[n].szName, pszName, 31 );
+}
 
 void posix_PlatformInit( void )
 {
+	// The OpenGL device and vitaGL report on stdout / stderr: keep them next to ma_port.log.
+	freopen( "ux0:data/metalarms/stdout.txt", "w", stdout );
+	setvbuf( stdout, nullptr, _IONBF, 0 );
+	freopen( "ux0:data/metalarms/stderr.txt", "w", stderr );
+	setvbuf( stderr, nullptr, _IONBF, 0 );
+	port_VitaWatchThread( "game" );		// posix_PlatformInit runs on the game thread
+	// The system starts homebrew at 333 MHz CPU / 111 MHz GPU: run at the highest clocks.
+	scePowerSetArmClockFrequency( 444 );
+	scePowerSetBusClockFrequency( 222 );
+	scePowerSetGpuClockFrequency( 222 );
+	scePowerSetGpuXbarClockFrequency( 166 );
+	for( SceUInt32 t = 0; t < 3; t++ ) kuKernelRegisterExceptionHandler( t, _OnException, &s_apOldHandler[t], nullptr );
+	{
+		SceUID th = sceKernelCreateThread( "ma_watchdog", _Watchdog, 0x10000100 - 10, 0x4000, 0, 0, nullptr );
+		if( th >= 0 ) sceKernelStartThread( th, 0, nullptr );
+	}
 	port_PosixSetDisplaySize( kScreenW, kScreenH );
 	port_PosixInstallPresentTools();
 	port_GLInstall( &s_GLPlatform );
