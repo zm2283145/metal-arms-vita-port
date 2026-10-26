@@ -42,7 +42,9 @@ Last updated: 2026-10-26 (branch `portable`, after the upstream 1.0.9 merge).
 - The user is Zach. He tests on real hardware and reports by message and screenshot. Expect short,
   informal bug reports.
 - **The user's PC** (Windows) holds the repo at `D:\Claude\Metal Arms\metal-arms-vita-port` (branch `portable`).
-  - Use git at `C:\msys64\usr\bin\git.exe`.
+  - Use git at `C:\msys64\usr\bin\git.exe`. For fetch, bundle or pack work, run it inside msys bash
+    (`C:\msys64\usr\bin\bash.exe -lc "cd '/d/Claude/Metal Arms/metal-arms-vita-port' && git ..."`): called directly
+    from PowerShell, `index-pack` and `bundle create` die. Its https fetch also fails; move commits with `git bundle`.
   - Commit locally as `user.name=Zach`, `user.email=zm1868179@gmail.com`. **Do not push.**
   - End commit messages with the attribution lines the tool requires.
 - **PS5**: 10.1.1.93 (was .94 before 2026-10-26), an offline homebrew console.
@@ -155,7 +157,7 @@ commit on top of `725585e`).
 
 ### Built, waiting for a PS5 test
 
-PS5 build from the merge (`ps5app_1026a.zip`): needs the user to check the fence pattern, the level 2 pipe,
+PS5 build from the merge (`ps5app_1026a.zip`, MD5 9270bfc7...) is installed on the PS5 (2026-10-26). It needs the user to check the fence pattern, the level 2 pipe,
 weapon switching, and the `[ FAUDIO ] repeat` log lines for the looping explosion.
 
 ### Vita
