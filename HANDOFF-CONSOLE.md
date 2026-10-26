@@ -45,11 +45,11 @@ Last updated: 2026-10-11 (commit after `4bedf04`, branch `portable`).
   - Use git at `C:\msys64\usr\bin\git.exe`.
   - Commit locally as `user.name=Zach`, `user.email=zm1868179@gmail.com`. **Do not push.**
   - End commit messages with the attribution lines the tool requires.
-- **PS5**: 10.1.1.94, an offline homebrew console.
+- **PS5**: 10.1.1.93 (was .94 before 2026-10-26), an offline homebrew console.
   - The ELF loader listens on port 9021.
   - The app folder is `/data/homebrew/PPSA99710` (mounted read-only as `/app0`).
   - Writable storage is `/download0` (saves, args, Mesa shader cache).
-- **Vita**: 10.1.1.93, VitaShell FTP on port 1337. The game folder is `ux0:data/...`. Screenshots are taken
+- **Vita**: was 10.1.1.93 (that address is now the PS5; check the Vita's current IP), VitaShell FTP on port 1337. The game folder is `ux0:data/...`. Screenshots are taken
   with PS+START and land under `ux0:picture/SCREENSHOT/`.
 - **Logs and screenshots from the PS5 app** stream to the PC. Keep both listeners running on the PC:
   - `build-logs\ps5\log_listener.ps1` receives the log on TCP 18200 and writes `build-logs\ps5\app_live.log`.
@@ -140,8 +140,8 @@ In the cloud sandbox these trees live under the session scratchpad: `build-linux
 
 ### Built, waiting for a PS5 test
 
-Build `ps5app_1011x2.zip` (MD5 7d86fedc...) is ready. The PS5 was off at the last attempt. Run
-`build-logs\ps5\deploy_x2.ps1` when the console's loader is up.
+Build `ps5app_1011x2.zip` (MD5 7d86fedc...) was installed on the PS5 on 2026-10-26 (eboot and `Movies\`), and
+is waiting for the user's test.
 
 - **Xbox audio**: banks plus streams from `xbox/`. Build `1011x1` with the Xbox data is already on the console.
   - `x2` adds case-insensitive lookup of stream names; the game asks for `sed_caves` but the file is `SED_Caves.wvs`.
