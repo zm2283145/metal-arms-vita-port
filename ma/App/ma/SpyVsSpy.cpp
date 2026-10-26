@@ -5548,7 +5548,12 @@ void CBattleStage::SwitchTo( void ) {
 	m_eStageState = STATE_BATTLE;
 	_SetFinished( FALSE );
 
+#if FANG_WINGC
+	// The combat stage needs normal weapon selection/reload after the instruction stages.
+	CSpyVsSpy::TurnOffHUD( FALSE );
+#else
 	CSpyVsSpy::TurnOffHUD( FALSE, 0, TRUE );
+#endif
 	CSpyVsSpy::AttackDisable( FALSE );
 	CSpyVsSpy::TakeControlFromPlayer( FALSE );
 
@@ -5638,7 +5643,15 @@ void CBattleStage::_BattleWork( void ) {
 	if( i == _BATTLE_NUM_GUYS ) {
 		m_eStageState = STATE_WALK_TO_DOOR;
 
+#if FANG_WINGC
+		CSpyVsSpy::TurnOffHUD( FALSE, FALSE, TRUE );
+		const s32 nPlayers = MultiplayerMgr.IsLocalCoop() ? CPlayer::m_nPlayerCount : 1;
+		for( s32 n = 0; n < nPlayers; ++n )
+			CHud2::GetHudForPlayer(n)->TextDisplay_Start( 6.0f, NULL, FALSE, TRUE,
+				L"Training complete. Go to the open arena door." );
+#else
 		CSpyVsSpy::TurnOffHUD( TRUE );
+#endif
 
 		CInventory *pInv = CSpyVsSpy::GetGlitch()->m_pInventory;
 		CItemInst *pPrimary = pInv->IsWeaponInInventory( "Empty Primary" );
@@ -6656,7 +6669,7 @@ BOOL CSpyVsSpy::PortTestDance( u32 nTest ) {
 BOOL CSpyVsSpy::PortTestStage( u32 nStage ) {
 	char mode[32];
 	GetEnvironmentVariableA( "MA_PORT_TEST_COOP_POLISH", mode, sizeof(mode) );
-	if( (fclib_stricmp(mode,"spy-party") && fclib_stricmp(mode,"spy-escort") && fclib_stricmp(mode,"spy-packing") && fclib_stricmp(mode,"spy-resume") && fclib_stricmp(mode,"spy-inspection") && fclib_stricmp(mode,"spy-box-resume")) || !IsFactoryActive() ) return FALSE;
+	if( (fclib_strnicmp(mode,"report-arena",12) && fclib_stricmp(mode,"spy-party") && fclib_stricmp(mode,"spy-escort") && fclib_stricmp(mode,"spy-packing") && fclib_stricmp(mode,"spy-resume") && fclib_stricmp(mode,"spy-inspection") && fclib_stricmp(mode,"spy-box-resume")) || !IsFactoryActive() ) return FALSE;
 	if( nStage == 0 ) { m_pGame->m_eCurrentStage = STAGE_DANCE; m_pGame->m_pCurrentStage = m_pGame->m_pDanceStage; }
 	else if( nStage == 1 ) { m_pGame->m_eCurrentStage = STAGE_BATTLE; m_pGame->m_pCurrentStage = m_pGame->m_pBattleStage; }
 	else if(nStage==2) {m_pGame->m_eCurrentStage=STAGE_SEARCH;m_pGame->m_pCurrentStage=m_pGame->m_pSearchStage;}

@@ -61,6 +61,13 @@ typedef ptrdiff_t GLintptr;
 #define GL_CULL_FACE 0x0B44
 #define GL_DEPTH_TEST 0x0B71
 #define GL_STENCIL_TEST 0x0B90
+#define GL_KEEP 0x1E00
+#define GL_REPLACE 0x1E01
+#define GL_INCR 0x1E02
+#define GL_DECR 0x1E03
+#define GL_INVERT 0x150A
+#define GL_INCR_WRAP 0x8507
+#define GL_DECR_WRAP 0x8508
 #define GL_BLEND 0x0BE2
 #define GL_SCISSOR_TEST 0x0C11
 #define GL_DITHER 0x0BD0
@@ -165,6 +172,9 @@ typedef ptrdiff_t GLintptr;
 	OPT( void, glClearDepth, ( GLdouble ) ) \
 	OPT( void, glClearDepthf, ( GLfloat ) ) \
 	X( void, glClearStencil, ( GLint ) ) \
+	X( void, glStencilFunc, ( GLenum, GLint, GLuint ) ) \
+	X( void, glStencilOp, ( GLenum, GLenum, GLenum ) ) \
+	X( void, glStencilMask, ( GLuint ) ) \
 	X( void, glPixelStorei, ( GLenum, GLint ) ) \
 	X( void, glReadPixels, ( GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void * ) ) \
 	X( void, glFinish, ( void ) ) \

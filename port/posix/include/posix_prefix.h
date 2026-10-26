@@ -81,3 +81,7 @@ int port_swprintf16( wchar_t *pBuf, size_t nCount, const wchar_t *pFormat, ... )
 #ifndef _MAX_PATH
 	#define _MAX_PATH		260
 #endif
+
+// MSVC <float.h>: _finite / _isnan.
+static inline int _finite( double x ) { return __builtin_isfinite( x ); }
+static inline int _isnan( double x ) { return __builtin_isnan( x ); }

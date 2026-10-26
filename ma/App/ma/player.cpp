@@ -236,6 +236,33 @@ void CPlayer::UninitSystem( void ) {
 }
 
 
+#if FANG_WINGC
+// Saves made before the Coliseum inventory fix can carry the arena's stripped inventory into
+// every later level: SetToUnarmed( TRUE ) leaves no items at all (no washers, chips or servo),
+// which no ordinary inventory has. Give such a player back the inventory they entered the
+// Coliseums with, as retail's restore would have.
+static void _PortRepairColiseumInventory( CPlayerProfile *pProfile, s32 nLevel, CInventory *pInv ) {
+	if( nLevel <= LEVEL_COLISEUM_1 || nLevel >= LEVEL_SINGLE_PLAYER_COUNT || pInv->m_uNumItems != 0 ) {
+		return;
+	}
+	const CMemCardInventory *pEntry = &pProfile->m_Data.aLevelProgress[LEVEL_COLISEUM_1].Inventory;
+	if( pEntry->m_nNumItems == 0 ||
+		pEntry->m_anNumWeapons[0] + pEntry->m_anNumWeapons[1] <= (s32)( pInv->m_auNumWeapons[0] + pInv->m_auNumWeapons[1] ) ) {
+		return;
+	}
+	CInventory Repaired;
+	if( !CMemCardInventory::RestoreInventory( pEntry, &Repaired ) ) {
+		return;
+	}
+	FMATH_CLAMPMIN( Repaired.m_uNumBatteries, pInv->m_uNumBatteries );
+	DEVPRINTF( "Port: level %d started with a Coliseum-stripped inventory (%u+%u weapons, no items); restored the "
+			   "Coliseum 1 entry inventory (%d+%d weapons, %d items).\n", nLevel, pInv->m_auNumWeapons[0], pInv->m_auNumWeapons[1],
+			   pEntry->m_anNumWeapons[0], pEntry->m_anNumWeapons[1], pEntry->m_nNumItems );
+	pInv->CopyInv( &Repaired, TRUE );
+}
+#endif
+
+
 BOOL CPlayer::InitLevel( const GameInitInfo_t *pGameInit, Level_e nLevel ) {
 	s32 i, j, nIndex;
 	CPlayerProfile *pProfile;
@@ -285,6 +312,9 @@ BOOL CPlayer::InitLevel( const GameInitInfo_t *pGameInit, Level_e nLevel ) {
 					DEVPRINTF( "Player::InitLevel() : Failed while restore the player's inventory, setting to defaults.\n" );
 					pPlayer->m_BotInv.SetToDefaults();
 				}
+#if FANG_WINGC
+				_PortRepairColiseumInventory( pProfile, nLevel, pPlayer->GetInventory( i ) );
+#endif
 			} else {
 				// If this is a multiplayer game we need to handle our weapon restrictions.
 				if( pMPRules ) {
@@ -399,6 +429,16 @@ BOOL CPlayer::InitLevel( const GameInitInfo_t *pGameInit, Level_e nLevel ) {
 		pPlayer->m_vPosWhenLeavingGround.Set( 0.f, 0.f, 0.f );
 
 		pPlayer->ResetTargetAssistance();
+#if FANG_WINGC
+		char szPickupTest[32];
+		if( GetEnvironmentVariableA("MA_PORT_TEST_COOP_POLISH",szPickupTest,sizeof(szPickupTest)) &&
+			!strncmp(szPickupTest,"pickup-",7) ) {
+			// Opt-in probe: use a fresh campaign inventory before actors and
+			// pickup resources are built. Tests always use an isolated save dir.
+			pPlayer->m_BotInv.SetToInitial();
+			if( !strcmp(szPickupTest,"pickup-battery3") ) pPlayer->m_BotInv.m_uNumBatteries=2;
+		}
+#endif
 	}
 
 	#if FANG_PLATFORM_WIN && !FANG_PRODUCTION_BUILD
@@ -508,7 +548,9 @@ void CPlayer::UninitLevel( Level_e nLevel, BOOL bLevelCompleted ) {
 		}
 	}
 #if FANG_WINGC
-	// per-level, used or not
+	// per-level, used or not: a Coliseum quit before completion must not hand its saved
+	// inventory to whichever level is completed next
+	m_pInvSave = NULL;
 	for( i=0; i < MAX_PLAYERS; ++i ) {
 		m_apPortInvSave[i] = NULL;
 	}
@@ -1190,6 +1232,33 @@ static void _PortTestGiveWork( CPlayer *pPlayer ) {
 	}
 	CBot *pBot = (CBot *)pEntity;
 	_bDone = TRUE;
+	if( pBot->m_pInventory && !fclib_stricmp( pszItem, "battery" ) ) {
+		// Not a weapon: stand the player a few steps from the nearest battery in the level, facing it
+		// (or, with none placed, drop one at the player's feet as the shop does).
+		CFVec3A Battery_WS;
+		if( CCollectable::PortFindNearest( COLLECTABLE_BATTERY, pBot->MtxToWorld()->m_vPos, &Battery_WS ) ) {
+			CFMtx43A Mtx;
+			Mtx.Identity();
+			CFVec3A Away;
+			Away.Sub( pBot->MtxToWorld()->m_vPos, Battery_WS );
+			Away.y = 0.0f;
+			if( Away.MagSq() < 0.01f ) {
+				Away.Set( 0.0f, 0.0f, 1.0f );
+			}
+			Away.Unitize();
+			Mtx.m_vPos.Set( Battery_WS.x + Away.x * 6.0f, Battery_WS.y + 1.0f, Battery_WS.z + Away.z * 6.0f );
+			Mtx.m_vFront.Set( -Away.x, 0.0f, -Away.z );
+			Mtx.m_vUp.Set( 0.0f, 1.0f, 0.0f );
+			Mtx.m_vRight.Cross( Mtx.m_vUp, Mtx.m_vFront );
+			pBot->Relocate_RotXlatFromUnitMtx_WS( &Mtx );
+			DEVPRINTF( "Port: -test-give battery: moved player 1 beside the nearest battery at (%.1f, %.1f, %.1f).\n",
+					   Battery_WS.x, Battery_WS.y, Battery_WS.z );
+		} else {
+			const BOOL bGiven = CCollectable::GiveToPlayer( pBot, COLLECTABLE_BATTERY, 1.0f );
+			DEVPRINTF( "Port: -test-give battery: none in this level; %s one.\n", bGiven ? "dropped" : "could not drop" );
+		}
+		return;
+	}
 	if( !pBot->m_pInventory || !CCollectable::GiveWeaponToPlayer( pBot, pszItem, 3 ) ) {
 		DEVPRINTF( "Port: -test-give could not give '%s'.\n", pszItem );
 		return;
@@ -1307,6 +1376,25 @@ void CPlayer::Work( void ) {
 					_CoopResurrectOthers( this );
 #endif
 					if( !MultiplayerMgr.RespawnBot( (CBot*)m_pEntityCurrent ) && !gamecam_GetCameraBeingDebugged() ) {
+#if FANG_WINGC
+						// A checkpoint saved at a bad moment (Wasteland Journey 2's collapse) can kill the
+						// player again within moments of every continue. After two such deaths in a row,
+						// go back to the start of the level instead of looping.
+						static DWORD s_nLastContinueTick = 0;
+						static u32 s_nQuickDeaths = 0;
+						const DWORD nNow = GetTickCount();
+						if( s_nLastContinueTick && nNow - s_nLastContinueTick < 8000 ) {
+							++s_nQuickDeaths;
+						} else {
+							s_nQuickDeaths = 0;
+						}
+						s_nLastContinueTick = nNow;
+						if( s_nQuickDeaths >= 2 && checkpoint_Saved( 1 ) && checkpoint_Saved( 0 ) ) {
+							DEVPRINTF( "Port: died again within seconds of each of the last continues; restarting from the level start instead.\n" );
+							s_nQuickDeaths = 0;
+							checkpoint_Restore( 0, TRUE, "player:death-loop-level-start" );
+						} else
+#endif
 						if( checkpoint_Saved( 1 ) ) {
 							// player has passed a checkpoint on this level,
 							// so restore to that.
@@ -1907,3 +1995,15 @@ void CPlayer::CreditSecretChip( void )
 	if (m_GameStats.m_bIsSinglePlayer)
 		m_GameStats.m_SPStats.m_nSecretChipsCollected++;
 }
+
+#if FANG_WINGC
+void CPlayer::CheckpointSaveSecretChips( void ) {
+	for( s32 i = 0; i < MAX_PLAYERS; ++i )
+		CFCheckPoint::SaveData( Player_aPlayer[i].m_GameStats.m_SPStats.m_nSecretChipsCollected );
+}
+
+void CPlayer::CheckpointRestoreSecretChips( void ) {
+	for( s32 i = 0; i < MAX_PLAYERS; ++i )
+		CFCheckPoint::LoadData( Player_aPlayer[i].m_GameStats.m_SPStats.m_nSecretChipsCollected );
+}
+#endif

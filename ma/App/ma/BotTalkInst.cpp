@@ -26,6 +26,7 @@
 #include "player.h"
 #include "ItemInst.h"
 #include "Hud2.h"
+#include "game.h"
 #include "bot.h"
 #include "level.h"
 #include "collectable.h"
@@ -133,6 +134,23 @@ void CBotTalkInst::Destroy() {
 	_Clear();
 }
 
+#if FANG_WINGC
+static BOOL _PortIsInstructorCommand( cchar *pszFile ) {
+	// True and decoy factory orders must be equally audible in every slot.
+	static cchar *names[] = {
+		"brgt_cstepl", "brgt_cstepr", "brgt_cfrwrd", "brgt_cback",
+		"brgt_crotel", "brgt_croter", "brgt_cjump", "brgt_cflip", "brgt_cstop",
+		"brgt_stepl", "brgt_stepr", "brgt_frwrd", "brgt_back",
+		"brgt_rotel", "brgt_roter", "brgt_jump", "brgt_flip", "brgt_stop",
+		"brgt_comand"
+	};
+	if( !pszFile ) return FALSE;
+	for( u32 i=0; i<sizeof(names)/sizeof(names[0]); ++i )
+		if( !fclib_stricmp(pszFile,names[i]) ) return TRUE;
+	return FALSE;
+}
+#endif
+
 BOOL CBotTalkInst::Start( CBot *pBotToRun, BotTalkInstDoneCallback_t* pfcnTalkDoneCallback /* =NULL*/ ) {
 	
 	if( pBotToRun == NULL ) {
@@ -204,6 +222,13 @@ BOOL CBotTalkInst::Start( CBot *pBotToRun, BotTalkInstDoneCallback_t* pfcnTalkDo
 		CFScriptSystem::TriggerEvent(CTalkSystem2::m_nTalkEvent, 0, (u32)(m_pBotTarget), 0);
 	}
 
+#if FANG_WINGC
+	if( _PortIsInstructorCommand(m_pTalkData->m_pszSourceFileName) ) {
+		Force2dAudio();
+		DuckAudioWhenPlaying(TRUE);
+	}
+#endif
+
 	//automatically duck the audio and music if this sound
 	//has the appropriate flag set.
 	if( m_uFlags & BOTTALKINSTFLAG_DUCK_AUDIO_WHEN_PLAYING ) {
@@ -251,7 +276,9 @@ void CBotTalkInst::Work() {
 		// Retail dialogue timings can be shorter than the decoded voice sample
 		// (GL_22m_020: 3.82 versus 4.56 seconds). Natural scene completion must
 		// leave the finite clip playing; explicit termination/skip still uses End().
-		if( CBot::m_bCutscenePlaying && !(m_uFlags & BOTTALKINSTFLAG_3DSOUND_PLAYING) &&
+		// Not while the cutscene is being skipped: the voice plays in real time, so holding every
+		// line to its clip stalled the fast-forward (the scene never ended under the frozen screen).
+		if( CBot::m_bCutscenePlaying && !game_IsSkippingCutscene() && !(m_uFlags & BOTTALKINSTFLAG_3DSOUND_PLAYING) &&
 			!(m_uFlags & BOTTALKINSTFLAG_AUDIO_DAMAGED) && m_pCurSound &&
 			m_pCurSound->GetState() == FAUDIO_EMITTER_STATE_PLAYING &&
 			m_pCurSound->GetSecondsToPlay() >= 0.0f ) {

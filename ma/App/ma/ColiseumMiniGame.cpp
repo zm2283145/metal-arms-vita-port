@@ -128,6 +128,8 @@ static BOOL _PortHasArenaWeapon( s32 nPlayer ) {
 static BOOL _bPortPartnersInArena = FALSE;
 static BOOL _bPortWasCutscene = FALSE;
 static s32 _nPortCorrosiveWinner = 0;
+static f32 _fPortArenaQuietSecs = 0.0f;	// Coliseum 3: time with every arena bot dead and later waves unseen
+#define _PORT_ARENA_QUIET_SECS	60.0f
 static u32 _aPortHutPlayers[CColiseumMiniGame::MAX_TRIPWIRES];
 
 static CBotGlitch *_PortAliveArenaGlitch( s32 nPlayer ) {
@@ -143,7 +145,7 @@ static BOOL _PortAnyArenaPlayerAlive( void ) {
 }
 
 static void _PortRetargetCorrosive( CBot *pBoss, CGroundCombat *pCombat ) {
-	if( !pBoss || !pCombat ) return;
+	if( !pBoss || !pCombat || !pBoss->AIBrain() || pBoss->AIBrain()->GetCurThoughtPtr() != pCombat ) return;
 	CEntity *pEnemy = pCombat->m_pEnemy;
 	if( pEnemy && pEnemy->IsInWorld() && !pEnemy->IsMarkedForWorldRemove() &&
 		(!(pEnemy->TypeBits() & ENTITY_BIT_BOT) || !((CBot *)pEnemy)->IsDeadOrDying()) ) return;
@@ -940,8 +942,13 @@ BOOL CColiseumMiniGame::LoadLevel1( LevelEvent_e eEvent )
 			pInv->SetToUnarmed(TRUE);
 #if FANG_WINGC
 			_PortStripPartners();
+			// Whatever ends the level (the scripted win, a fight called early, a skip), the next
+			// level starts with the inventory carried in here, not the arena's. Retail set this
+			// only on the scored-win path, so any other ending saved the stripped inventory.
+			CPlayer::SetSaveInventory( &m_InvCopy );
+			_PortRestorePartners();
 #endif
-		}	
+		}
 		return TRUE;
 	}
 
@@ -970,8 +977,13 @@ BOOL CColiseumMiniGame::LoadLevel2( LevelEvent_e eEvent )
 			pInv->SetToUnarmed(TRUE);
 #if FANG_WINGC
 			_PortStripPartners();
+			// Whatever ends the level (the scripted win, a fight called early, a skip), the next
+			// level starts with the inventory carried in here, not the arena's. Retail set this
+			// only on the scored-win path, so any other ending saved the stripped inventory.
+			CPlayer::SetSaveInventory( &m_InvCopy );
+			_PortRestorePartners();
 #endif
-		}	
+		}
 		return TRUE;
 	}
 
@@ -1019,8 +1031,13 @@ BOOL CColiseumMiniGame::LoadLevel3( LevelEvent_e eEvent )
 			pInv->SetToUnarmed(TRUE);
 #if FANG_WINGC
 			_PortStripPartners();
+			// Whatever ends the level (the scripted win, a fight called early, a skip), the next
+			// level starts with the inventory carried in here, not the arena's. Retail set this
+			// only on the scored-win path, so any other ending saved the stripped inventory.
+			CPlayer::SetSaveInventory( &m_InvCopy );
+			_PortRestorePartners();
 #endif
-		}	
+		}
 		return TRUE;
 	}
 
@@ -1049,8 +1066,13 @@ BOOL CColiseumMiniGame::LoadLevel4( LevelEvent_e eEvent )
 			pInv->SetToUnarmed(TRUE);
 #if FANG_WINGC
 			_PortStripPartners();
+			// Whatever ends the level (the scripted win, a fight called early, a skip), the next
+			// level starts with the inventory carried in here, not the arena's. Retail set this
+			// only on the scored-win path, so any other ending saved the stripped inventory.
+			CPlayer::SetSaveInventory( &m_InvCopy );
+			_PortRestorePartners();
 #endif
-		}	
+		}
 		return TRUE;
 	}
 
@@ -1991,6 +2013,27 @@ void CColiseumMiniGame::InitGame()
 		CCorrosiveCombat::SetRangeNoRocketsCallback(CorrosiveRangeNoRocketsCallback);
 		CCorrosiveCombat::UseAlternateAggressionCalculations( TRUE );
 	}
+#if FANG_WINGC
+	// Later waves are out of the world when the arena starts: Coliseum 3's grunt5-8 and pred1,
+	// Coliseum 2's shielded g1-g3_group1 that its battle script adds once the zombies die. Retail's
+	// list held only the first wave, so the fight was won (and the level ended) with the next wave
+	// arriving and shooting. Count them too; MainGame() still ends the fight if one never shows up.
+	// Coliseum 4 is won against Corrosive and keeps its list.
+	if( m_nLevelID <= 2 ) {
+		for( CEntity *pOut = CEntity::OutOfWorldList_GetHead(); pOut && m_nNumEnemies < MAX_ENEMIES; pOut = pOut->OutOfWorldList_GetNext() ) {
+			if( (pOut->LeafTypeBit()&ENTITY_BITS_ENEMYBOTS) && ((CBot *)pOut)->AIBrain() &&
+				( ((CBot *)pOut)->AIBrain()->GetRace() == AIRACE_MIL || ((CBot *)pOut)->AIBrain()->GetRace() == AIRACE_ZOMBIE ) ) {
+				m_pEnemies[m_nNumEnemies++] = (CBot *)pOut;
+			}
+		}
+	}
+	_fPortArenaQuietSecs = 0.0f;
+	DEVPRINTF( "Port: Coliseum %d start: %d enemies in the arena list:\n", m_nLevelID + 1, m_nNumEnemies );
+	for( i=0; i<m_nNumEnemies; i++ ) {
+		DEVPRINTF( "Port:   list '%s'%s\n", m_pEnemies[i] && m_pEnemies[i]->Name() ? m_pEnemies[i]->Name() : "?",
+			m_pEnemies[i] && !m_pEnemies[i]->IsInWorld() ? " (not in the world yet)" : "" );
+	}
+#endif
 }
 
 BOOL CColiseumMiniGame::Escort()
@@ -2923,9 +2966,14 @@ void CColiseumMiniGame::HutDestroyedCallback(u32 nUserData)
 			}
 
 			//Make sure that the hut that was destroyed is the hut Glitch is hiding in before clearing the m_pHutInside pointer.
-			if (m_pColiseumMiniGame->m_paHuts[nUserData] == m_pColiseumMiniGame->m_pHutInside)
+			if (m_pColiseumMiniGame->m_paHuts[nUserData] == m_pColiseumMiniGame->m_pHutInside
+#if FANG_WINGC
+				|| (MultiplayerMgr.IsLocalCoop() && _aPortHutPlayers[nUserData])
+#endif
+				)
 			{
-				m_pColiseumMiniGame->m_pHutInside = NULL;
+				if( m_pColiseumMiniGame->m_paHuts[nUserData] == m_pColiseumMiniGame->m_pHutInside )
+					m_pColiseumMiniGame->m_pHutInside = NULL;
 
 #if FANG_WINGC
 				if( MultiplayerMgr.IsLocalCoop() ) {
@@ -3526,6 +3574,9 @@ BOOL CColiseumMiniGame::MainGame()
 	{
 		BOOL bAllDead=TRUE;
 		s32 nDead=0;
+#if FANG_WINGC
+		BOOL bAnyActive = FALSE, bAnyPending = FALSE;
+#endif
 		for (i=0; i<m_nNumEnemies; i++)
 		{
 			if ( m_pEnemies[i] )
@@ -3535,6 +3586,10 @@ BOOL CColiseumMiniGame::MainGame()
 					if ( !(m_pEnemies[i]->LeafTypeBit()&ENTITY_BIT_BOTCORROSIVE) )
 					{
 						bAllDead = FALSE;
+#if FANG_WINGC
+						if( m_pEnemies[i]->IsInWorld() ) bAnyActive = TRUE;
+						else bAnyPending = TRUE;
+#endif
 					}
 				}
 				else
@@ -3547,8 +3602,40 @@ BOOL CColiseumMiniGame::MainGame()
 				bAllDead = FALSE;
 			}
 		}
+#if FANG_WINGC
+		// Every arena bot is dead and the rest have not come in for a minute: the script is not
+		// sending them, so end the fight rather than leave it running forever. Only once the fight
+		// has begun (an arena bot has died): before that, the arena bots wait out of the world
+		// through the cell, weapon room and announcer intro, and calling the fight then ran the
+		// whole victory sequence at once.
+		if( !bAllDead && !bAnyActive && bAnyPending && nDead > 0 ) {
+			_fPortArenaQuietSecs += FLoop_fRealPreviousLoopSecs;
+			if( _fPortArenaQuietSecs > _PORT_ARENA_QUIET_SECS ) {
+				DEVPRINTF( "Port: Coliseum %d: no new bots for %.0f s with all others dead; ending the fight.\n", m_nLevelID + 1, _PORT_ARENA_QUIET_SECS );
+				bAllDead = TRUE;
+			}
+		} else {
+			_fPortArenaQuietSecs = 0.0f;
+		}
+#endif
 		bRet = ( bAllDead && m_nNumEnemies>1 );
-		
+#if FANG_WINGC
+		{	// Which bots the arena counted when it called the fight (Coliseum 3 ended mid-fight).
+			static u32 s_nLastLogged = 0xffffffff;
+			if( bRet || s_nLastLogged == 0xffffffff ) {
+				DEVPRINTF( "Port: Coliseum %d enemy list (%d)%s:\n", m_nLevelID + 1, m_nNumEnemies, bRet ? " - all dead, ending the fight" : "" );
+				for( i=0; i<m_nNumEnemies; i++ ) {
+					if( m_pEnemies[i] ) {
+						DEVPRINTF( "Port:   '%s' dead=%d inworld=%d corrosive=%d\n", m_pEnemies[i]->Name() ? m_pEnemies[i]->Name() : "?",
+							(s32)_IS_BOT_DEAD(m_pEnemies[i]), (s32)m_pEnemies[i]->IsInWorld(),
+							(s32)!!(m_pEnemies[i]->LeafTypeBit()&ENTITY_BIT_BOTCORROSIVE) );
+					}
+				}
+				s_nLastLogged = (u32)m_nNumEnemies;
+			}
+		}
+#endif
+
 		//You get 1 point per enemy killed.
 		if (nDead > m_nScore)
 		{
@@ -3770,6 +3857,144 @@ BOOL CColiseumMiniGame::MainGame()
 }
 
 #if FANG_WINGC
+BOOL CColiseumMiniGame::PortTestCorrosiveDome( s32 nStep, s32 nPlayer ) {
+	CColiseumMiniGame *pGame = m_pColiseumMiniGame;
+	if( !pGame || pGame->m_nLevelID != 3 || nPlayer < 0 || nPlayer >= CPlayer::m_nPlayerCount ||
+		!pGame->m_nNumHuts || !pGame->m_nNumTripwires || pGame->m_State == STATE_INIT ) return FALSE;
+	CBotGlitch *pActor = (CBotGlitch *)Player_aPlayer[nPlayer].m_pEntityOrig;
+	CBot *pBoss = pGame->m_pEnemies[0];
+	if( !pActor || !pBoss ) return FALSE;
+	static BOOL bEntered=FALSE;
+	if( nStep == 0 ) {
+		bEntered=FALSE;
+		// Skip the escort only. Physical tripwire detection, wrench, boss AI,
+		// destruction callback and victory detection all run normally.
+		pGame->m_State = STATE_MAIN_GAME;
+		CBot::SetCutscenePlaying(FALSE);
+		// Complete the shared entrance trigger before parking spectators.
+		// Otherwise its script keeps Corrosive in the intro while this test
+		// has already bypassed the escort state machine.
+		CEntity *pEntrance=CEntity::Find("trig_doorclose");
+		if( pEntrance && pEntrance->IsInWorld() ) for( s32 n=0;n<CPlayer::m_nPlayerCount;++n ) {
+			CBot *pBot=(CBot *)Player_aPlayer[n].m_pEntityOrig;
+			CFMtx43A at=*pBot->MtxToWorld();at.m_vPos=pEntrance->MtxToWorld()->m_vPos;
+			pBot->Relocate_RotXlatFromUnitMtx_WS(&at);pBot->ZeroVelocity();
+		}
+		for( s32 n=0; n<CPlayer::m_nPlayerCount; ++n ) {
+			CBot *pBot = (CBot *)Player_aPlayer[n].m_pEntityOrig;
+			pBot->SetInvincible(TRUE);
+			if( n != nPlayer ) {
+				CFMtx43A mtx=*pBot->MtxToWorld();mtx.m_vPos.Set(-80,1,350);
+				pBot->Relocate_RotXlatFromUnitMtx_WS(&mtx);
+			}
+		}
+		if( !pGame->m_paTripwireEntity[0] || !CCollectable::GiveWeaponToPlayer(pActor,"wrench",1) ) return FALSE;
+		pActor->m_pInventory->SetCurWeapon(INV_INDEX_SECONDARY,pActor->m_pInventory->IsWeaponInInventory("wrench"),FALSE,TRUE);
+		// Let the real entrance script issue its goto and attack. Assigning
+		// combat here races that script and loses a queued dome request when
+		// its later goto replaces the test's premature attack goal.
+		CEntity *pCombatStart=CEntity::Find("goto_c1");
+		if( !pCombatStart ) return FALSE;
+		CFMtx43A bossAt=*pBoss->MtxToWorld();bossAt.m_vPos=pCombatStart->MtxToWorld()->m_vPos;
+		bossAt.m_vPos.y+=2;pBoss->Relocate_RotXlatFromUnitMtx_WS(&bossAt);pBoss->ZeroVelocity();
+		Player_aPlayer[nPlayer].EnableEntityControl();
+		gamecam_SwitchPlayerTo3rdPersonCamera((GameCamPlayer_e)nPlayer,pActor);
+		aibrainman_Activate(pBoss->AIBrain());
+		return TRUE;
+	}
+	if( nStep == 1 ) {
+		if( !bEntered ) {
+			CGroundCombat *pCombat=CCorrosiveCombat::GetGroundCombatPtr();
+			// Wait for the entrance script's combat goal before crossing. Dome
+			// behavior must also work when another partner is his current enemy.
+			if( !pCombat || pBoss->AIBrain()->GetCurThoughtPtr()!=pCombat ) return FALSE;
+			CFMtx43A at=*pActor->MtxToWorld();at.m_vPos=pGame->m_paTripwireEntity[0]->MtxToWorld()->m_vPos;at.m_vPos.y+=2;
+			pActor->Relocate_RotXlatFromUnitMtx_WS(&at);pActor->ZeroVelocity();bEntered=TRUE;
+			DEVPRINTF("CORROSIVE-DOME enter P%d at %.2f,%.2f,%.2f\n",nPlayer+1,at.m_vPos.x,at.m_vPos.y,at.m_vPos.z);
+		}
+		if( pGame->m_pHutInside != pGame->m_paHuts[0] || !pGame->m_paHuts[0] || pActor->IsInAir() ) return FALSE;
+		// Use the wrench when the boss commits to the attack. The authored
+		// eight-second disassembly can expire while he walks across the arena.
+		const CBotCorrosive::BehaviorState_e eAttack=((CBotCorrosive *)pBoss)->GetBehaviorState();
+		if( eAttack != CBotCorrosive::BEHAVIOR_STATE_FINGER_FLICK && eAttack != CBotCorrosive::BEHAVIOR_STATE_SWAT ) return FALSE;
+		CWeapon *pWrench=pActor->GetSecondaryWeapon();
+		return pWrench && pWrench->Type()==CWeapon::WEAPON_TYPE_WRENCH && pWrench->Throwable_TriggerWork(1.0f) && pActor->IsInPieces();
+	}
+	if( nStep == 2 ) return pGame->m_nScore==4 || pGame->m_State==STATE_END_CUTSCENE || pGame->m_State==STATE_WAIT || pGame->m_State==STATE_END_GAME;
+	if( nStep == 3 ) {
+		CGroundCombat *pCombat=CCorrosiveCombat::GetGroundCombatPtr();
+		const CFVec3A &v=pBoss->MtxToWorld()->m_vPos;
+		DEVPRINTF("CORROSIVE-DOME boss pos=%.2f,%.2f,%.2f behavior=%d thought=%d enemy=%d cutscene=%d\n",v.x,v.y,v.z,((CBotCorrosive *)pBoss)->GetBehaviorState(),pCombat && pBoss->AIBrain()->GetCurThoughtPtr()==pCombat,pCombat && pCombat->m_pEnemy==pActor,CBot::m_bCutscenePlaying);
+		DEVPRINTF("CORROSIVE-DOME status state=%d score=%d hut=%d occupied=%d pieces=%d grounded=%d peer=%d flick=%d\n",
+			pGame->m_State,pGame->m_nScore,pGame->m_paHuts[0]!=NULL,pGame->m_pHutInside!=NULL,
+			pActor->IsInPieces(),pActor->IsOnGroundInPieces(),pGame->m_bDoPeer,pGame->m_bDoFlickNextFrame);
+		return TRUE;
+	}
+	return FALSE;
+}
+
+BOOL CColiseumMiniGame::PortTestCorrosive( s32 nStep ) {
+	CColiseumMiniGame *pGame = m_pColiseumMiniGame;
+	if( !pGame || pGame->m_nLevelID != 3 || !MultiplayerMgr.IsLocalCoop() || CPlayer::m_nPlayerCount < 2 ) return FALSE;
+	CBotGlitch *p0 = (CBotGlitch *)Player_aPlayer[0].m_pEntityOrig;
+	CBotGlitch *p1 = (CBotGlitch *)Player_aPlayer[1].m_pEntityOrig;
+	CBot *pBoss = pGame->m_pEnemies[0];
+	if( !p0 || !p1 || !pBoss || !(pBoss->TypeBits() & ENTITY_BIT_BOTCORROSIVE) ) return FALSE;
+	CGroundCombat *pCombat = CCorrosiveCombat::GetGroundCombatPtr();
+	static u32 nTestHut = 0;
+	switch( nStep ) {
+		case 0: {
+			if( pGame->m_State == STATE_INIT ) return FALSE;
+			// The fixture bypasses the escort only; production combat and puzzle callbacks run below.
+			pGame->m_State = STATE_MAIN_GAME;
+			CBot::SetCutscenePlaying(FALSE);
+			for( s32 n = 0; n < CPlayer::m_nPlayerCount; ++n ) {
+				CBot *pActor = (CBot *)Player_aPlayer[n].m_pEntityOrig;
+				pActor->SetInvincible(TRUE);
+				CFMtx43A mtx = *pActor->MtxToWorld(); mtx.m_vPos.Set(-80.0f + 20.0f*n, 1.0f, 350.0f);
+				pActor->Relocate_RotXlatFromUnitMtx_WS(&mtx); pActor->ZeroVelocity();
+			}
+			aibrainman_Activate(pBoss->AIBrain());
+			return ai_AssignGoal_Attack(pBoss->AIBrain(), p0->Guid(), 0);
+		}
+		case 1: return pCombat && pBoss->AIBrain()->GetCurThoughtPtr() == pCombat && pCombat->m_pEnemy == p0;
+		case 2: p0->SetInvincible(FALSE); p0->Die(FALSE,FALSE); return p0->IsDeadOrDying();
+		case 3: return pCombat && pBoss->AIBrain()->GetCurThoughtPtr() == pCombat && pCombat->m_pEnemy == p1 && pGame->m_State == STATE_MAIN_GAME;
+		case 4: {
+			// Breaking a hut with an assembled surviving player must not auto-pass the puzzle.
+			nTestHut = pGame->m_nNumTripwires;
+			for( u32 n = 0; n < pGame->m_nNumTripwires; ++n ) if( pGame->m_paHuts[n] && pGame->m_paTripwireEntity[n] ) { nTestHut = n; break; }
+			if( nTestHut == pGame->m_nNumTripwires || p1->IsInPieces() ) return FALSE;
+			CheckTripWireEvents(0,0,0,(u32)pGame->m_paTripwireEntity[nTestHut],(u32)p1);
+			HutDestroyedCallback(nTestHut);
+			return pGame->m_State == STATE_MAIN_GAME && pGame->m_nScore != 4;
+		}
+		case 5: {
+			if( !CCollectable::GiveWeaponToPlayer(p1,"wrench",1) ) return FALSE;
+			CItemInst *pWrench = p1->m_pInventory->IsWeaponInInventory("wrench");
+			if( !pWrench ) return FALSE;
+			p1->m_pInventory->SetCurWeapon(INV_INDEX_SECONDARY,pWrench,FALSE,TRUE);
+			return p1->GetSecondaryWeapon() != NULL;
+		}
+		case 6:
+			if( p1->IsInPieces() ) return TRUE;
+			// Weapon selection takes frames to deploy; exercise the normal trigger
+			// once ready instead of failing on the same frame as selection.
+			if( p1->GetSecondaryWeapon() ) p1->GetSecondaryWeapon()->Throwable_TriggerWork(1);
+			return p1->IsInPieces();
+		case 7: {
+			for( u32 n = 0; n < pGame->m_nNumTripwires; ++n ) if( pGame->m_paHuts[n] && pGame->m_paTripwireEntity[n] ) { nTestHut = n; break; }
+			if( !pGame->m_paHuts[nTestHut] || !p1->IsInPieces() ) return FALSE;
+			CheckTripWireEvents(0,0,0,(u32)pGame->m_paTripwireEntity[nTestHut],(u32)p1);
+			HutDestroyedCallback(nTestHut);
+			return pGame->m_State == STATE_END_CUTSCENE && pGame->m_pFriendly[0] == p1 && _nPortCorrosiveWinner == 1;
+		}
+		case 8: return CBot::m_bCutscenePlaying && !Player_aPlayer[1].HasEntityControl();
+		case 9: return pGame->m_State == STATE_WAIT || pGame->m_State == STATE_END_GAME;
+	}
+	return FALSE;
+}
+
 void CColiseumMiniGame::PortSetCorrosiveWinner( s32 nPlayer ) {
 	_nPortCorrosiveWinner = nPlayer;
 	m_pFriendly[0] = _PortAliveArenaGlitch(nPlayer);
@@ -3783,6 +4008,7 @@ BOOL CColiseumMiniGame::PortCheckCorrosivePlayers( CBotCorrosive *pCorrosive ) {
 	BOOL bHitWhole = FALSE;
 	CBotGlitch *pTarget = NULL;
 	CGroundCombat *pCombat = CCorrosiveCombat::GetGroundCombatPtr();
+	if( !pCorrosive->AIBrain() || pCorrosive->AIBrain()->GetCurThoughtPtr() != pCombat ) pCombat = NULL;
 	for( s32 n = 0; n < CPlayer::m_nPlayerCount; ++n ) {
 		CBotGlitch *pGlitch = _PortAliveArenaGlitch(n);
 		if( !pGlitch ) continue;

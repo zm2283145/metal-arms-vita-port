@@ -34,6 +34,9 @@
 #include "weapon.h"
 #include "MultiplayerMgr.h"
 #include "eboomer.h"
+#if FANG_WINGC
+#include <cmath>
+#endif
 
 static cchar _apszVehicleMeshFilename[] = "GRMCTANK_00";
 
@@ -1021,6 +1024,23 @@ void CVehicleSentinel::_TracerKilledCallback( TracerDef_t *pTracerDef, TracerKil
 				ExplosionSpawnParams.UnitDir = pImpact->UnitFaceNormal;
 				ExplosionSpawnParams.uSurfaceType = CGColl::GetSurfaceType( pImpact );
 				ExplosionSpawnParams.pDamageProfile = NULL;
+#if FANG_WINGC
+				// The retail "Sentinel" explosion names a damage profile 'SentinelCannon' that the
+				// damage tables never define, so the shell's blast did no damage at all (only the
+				// impact's shove). Use the cannon's own profiles: player-driven or AI, versus or not.
+				{
+					static CDamageProfile *s_apCannon[4];
+					static BOOL s_bLooked = FALSE;
+					if( !s_bLooked ) {
+						static cchar *s_apszCannon[4] = { "SentinelCannonNPC", "SentinelCannonPC", "mp_SentinelCannonNPC", "mp_SentinelCannonPC" };
+						for( u32 i = 0; i < 4; ++i ) s_apCannon[i] = CDamage::FindDamageProfile( s_apszCannon[i], FALSE, TRUE );
+						s_bLooked = TRUE;
+					}
+					const u32 nProfile = (pTracerDef->Damager.nDamagerPlayerIndex >= 0 ? 1 : 0) +
+						(MultiplayerMgr.IsMultiplayer() && !MultiplayerMgr.IsLocalCoop() ? 2 : 0);
+					ExplosionSpawnParams.pDamageProfile = s_apCannon[nProfile] ? s_apCannon[nProfile] : s_apCannon[nProfile & 1];
+				}
+#endif
 				ExplosionSpawnParams.pDamager = &pTracerDef->Damager;
 
 				CExplosion2::SpawnExplosion( hSpawner, pSentinel->m_hShellExplosion, &ExplosionSpawnParams );
@@ -3695,6 +3715,20 @@ void CVehicleSentinel::AnimateWheels( u32 uWheelIndex, u32 uBoneIndex, CFMtx43A 
 
 	// compute current rolling angle of tire
 	m_afWheelAngle[ uWheelIndex ] += fRollingVel * FLoop_fPreviousLoopSecs;
+#if FANG_WINGC
+	// Repeated subtraction can stop making progress for large float values,
+	// freezing the game after a bad impulse. Bound the animation in one step.
+	f32 &fAngle = m_afWheelAngle[ uWheelIndex ];
+	if( !std::isfinite( fAngle ) )
+	{
+		fAngle = 0.0f;
+	}
+	else if( fAngle > FMATH_DEG2RAD( 360.0f ) || fAngle < 0.0f )
+	{
+		fAngle = std::fmod( fAngle, FMATH_DEG2RAD( 360.0f ) );
+		if( fAngle < 0.0f ) fAngle += FMATH_DEG2RAD( 360.0f );
+	}
+#else
 	while( m_afWheelAngle[ uWheelIndex ] > FMATH_DEG2RAD( 360.0f ) )
 	{
 		m_afWheelAngle[ uWheelIndex ] -= FMATH_DEG2RAD( 360.0f );
@@ -3704,6 +3738,7 @@ void CVehicleSentinel::AnimateWheels( u32 uWheelIndex, u32 uBoneIndex, CFMtx43A 
 	{
 		m_afWheelAngle[ uWheelIndex ] += FMATH_DEG2RAD( 360.0f );
 	}
+#endif
 
 	// transform tire to its new rolling rotation
 	CFMtx43A mRot;

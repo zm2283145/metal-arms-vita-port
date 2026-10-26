@@ -1,3 +1,14 @@
+Movement toggles (2026-10-07): independent per-player Speed Boost/High Jump On/Off.
+Release build and 547 offline checks pass; native startup/menu verification pending.
+Current-source build staged only, preserving newer effect fixes and existing live EXEs.
+See docs/movement-cheats-20261007.md. No more game launches this pass.
+
+Solo/global scope audit (2026-10-07): verified current mode guards against the
+campaign notes. The blast gate is already solo-enabled; corrected stale notes
+and tests. Solo Spy wrench/claw/conveyor/rebuild passes 25 native checks through
+restored control after Shhh. Other intended general PC repairs already include
+solo. Inventory and verification limits: docs/solo-global-fix-audit-20261007.md.
+
 Night Sneak fabricator release (2026-10-06): campaign bots complete their short
 exit GOTO before reacting to combat; alarm orders cannot strand them inside the
 machine. Solo and local co-op share the correction, while PvP rules remain unchanged.
@@ -245,7 +256,7 @@ adds checked initial partner placement and whole-RAT targeting exclusions, and p
 ending movies at completion with effects-volume control and additional headroom. Wasteland
 Journey's invisible/harmless liquid flags, parent movement and liquid checkpoint state now work;
 baked external lighting avoids incompatible texture-lightmap shaders. The communications-centre
-Titan-only entrance also accepts player weapons in co-op. See
+Titan-only entrance also accepts player weapons in solo and co-op (solo scope corrected in `1d3594b`). See
 [`docs/coop-playthrough-20261003.md`](docs/coop-playthrough-20261003.md) for evidence, offline checks
 and unresolved visual/audio reports. Debug/Release builds pass and the update is installed in
 normal `build/Release` with verified hashes and a backup. Gameplay confirmation is pending;

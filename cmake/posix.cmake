@@ -80,7 +80,7 @@ endif()
 add_library(fang2 STATIC ${FANG2_SOURCES}
     port/portable/fptr32.cpp port/portable/low_arena.cpp ${MA_BINK_SOURCE}
     port/compat/d3d8_compat.cpp port/gcaudio.cpp port/xbaudio.cpp port/gcdata.cpp port/gcmesh.cpp
-    port/pc_input.cpp port/pc_display.cpp)
+    port/pc_input.cpp port/pc_display.cpp port/portable/pc_textures_null.cpp)
 ma_posix_settings(fang2)
 # RAD's headers only know Windows/Mac; the Bink layer and the movie code see the Win32 branch.
 set_source_files_properties(${MA_BINK_SOURCE} ma/Lib/Fang2/dx/fdx8movie2.cpp PROPERTIES COMPILE_DEFINITIONS "WIN32;__stdcall=")

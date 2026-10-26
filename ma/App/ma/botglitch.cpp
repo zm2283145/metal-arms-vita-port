@@ -68,7 +68,7 @@
 #include "letterbox.h"
 #include "BarterSystem.h"
 
-//#include "miscdraw.h"
+//#include "MiscDraw.h"
 
 
 #define _DEATH_TIME 1.0f
@@ -714,7 +714,11 @@ BOOL CBotGlitch::ClassHierarchyBuilt( void ) {
 		goto _ExitWithError;
 	}
 
+#if FANG_WINGC
+	PortRestoreArmServoFromInventory();
+#else
 	SetServoLevel( SERVO_TYPE_ARMS, m_anServoLevel[SERVO_TYPE_ARMS], TRUE );
+#endif
 
 	// turn glitch headlight on by default so artists can see their bump maps...
 	#if( FANG_PLATFORM_WIN )
@@ -762,7 +766,12 @@ void CBotGlitch::_ClearDataMembers( void ) {
 	m_pBotInfo_MountAim = &m_BotInfo_MountAim;
 	m_pBotInfo_Walk = &m_BotInfo_Walk;
 	m_pBotInfo_Jump = &m_BotInfo_Jump;
+#if FANG_WINGC
+	m_PortServoWeaponInfo = m_BotInfo_Weapon;
+	m_pBotInfo_Weapon = &m_PortServoWeaponInfo;
+#else
 	m_pBotInfo_Weapon = &m_BotInfo_Weapon;
+#endif
 	m_pBotInfo_Idle = m_BotInfo_Idle;
 	m_nCountIdles = m_nBotInfo_Idles;
 
@@ -899,6 +908,15 @@ void CBotGlitch::_ClearDataMembers( void ) {
 }	
 
 
+#if FANG_WINGC
+void CBotGlitch::PortRestoreArmServoFromInventory( void ) {
+	CItemInst *pServo = m_pInventory ? m_pInventory->IsItemInInventory( "Arm Servo" ) : NULL;
+	const u32 nLevel = pServo && pServo->m_nClipAmmo > 0 ?
+		FMATH_MIN( (u32)pServo->m_nClipAmmo - 1, (u32)SERVO_COUNT - 1 ) : 0;
+	SetServoLevel( SERVO_TYPE_ARMS, nLevel, TRUE );
+}
+#endif
+
 void CBotGlitch::SetServoLevel( ServoType_e nServoType, u32 nServoLevel, BOOL bForceUpdate ) {
 	FASSERT( IsCreated() );
 	FASSERT( nServoType>=0 && nServoType<SERVO_TYPE_COUNT );
@@ -934,6 +952,12 @@ void CBotGlitch::SetServoLevel( ServoType_e nServoType, u32 nServoLevel, BOOL bF
 
 		m_anServoLevel[nServoType] = nServoLevel;
 	}
+#if FANG_WINGC
+	if( nServoType == SERVO_TYPE_ARMS && m_pInventory ) {
+		CItemInst *pServo = m_pInventory->IsItemInInventory( "Arm Servo" );
+		if( pServo ) pServo->NotifyAmmoMightHaveChanged( (u16)(nServoLevel + 1), pServo->m_nReserveAmmo );
+	}
+#endif
 }
 
 
@@ -1068,6 +1092,7 @@ void CBotGlitch::ClassHierarchyWork() {
 	FASSERT( m_bSystemInitialized );
 
 	CBot::ClassHierarchyWork();
+
 
 	UpdateSpotLight();
 
@@ -2035,6 +2060,11 @@ void CBotGlitch::_ChangeWeaponIndex( u32 nHandIndex, u32 nNewIndex ) {
 
 
 BOOL CBotGlitch::_IsPrimaryWeaponSwitchQueued( void ) {
+#if FANG_WINGC
+	// IsInPieces() becomes false before the rebuild animation/blend has finished.
+	// Keep the pending weapon queued until the entire body is assembled again.
+	if( m_bInPieces ) return FALSE;
+#endif
 	if( m_WeaponInv[0].m_nWeaponSwitchToIndex == 255 ) {
 		// No switch request...
 		return FALSE;
@@ -2079,6 +2109,9 @@ BOOL CBotGlitch::_IsPrimaryWeaponSwitchQueued( void ) {
 
 
 BOOL CBotGlitch::_IsSecondaryWeaponSwitchQueued( void ) {
+#if FANG_WINGC
+	if( m_bInPieces ) return FALSE;
+#endif
 	if( m_WeaponInv[1].m_nWeaponSwitchToIndex == 255 ) {
 		// No switch request...
 		return FALSE;
@@ -4568,6 +4601,20 @@ void CBotGlitch::CheckpointRestore( void )
 
 		m_pInventory->SetCurWeapon( 0, m_WeaponInv[0].m_nWeaponInvIndex, FALSE, TRUE );
 		m_pInventory->SetCurWeapon( 1, m_WeaponInv[1].m_nWeaponInvIndex, FALSE, TRUE );
+
+#if FANG_WINGC
+		// The checkpoint brings back the health container count it saved, but the inventory (and its
+		// battery count) is not part of the checkpoint. A battery picked up after the checkpoint was then
+		// lost from health but kept in the inventory, so every later battery counted as already owned and
+		// only healed. Health containers follow the inventory, at the restored share of full health.
+		if( m_pInventory->m_uNumBatteries > 0 && HealthContainerCount() != (f32)m_pInventory->m_uNumBatteries ) {
+			const f32 fUnitHealth = ComputeUnitHealth();
+			DEVPRINTF( "Port: checkpoint restore: health containers %.0f -> %u (the inventory's batteries).\n",
+					   HealthContainerCount(), m_pInventory->m_uNumBatteries );
+			SetHealthContainerCount( (f32)m_pInventory->m_uNumBatteries );
+			SetUnitHealth( fUnitHealth );
+		}
+#endif
 	}
 	else
 	{

@@ -383,20 +383,20 @@ static s32 _GainToDSVolume( f32 fGain )
 	return nVolume;
 }
 
-// PC mix: dialogue over effects. Mission dialogue and bot chatter are bank sound effects like gunfire,
-// so they share the Sound Effects level; on PC the effects buried them (user reports, 2026-09-29: effects
-// sounded right about 11 dB down, with the player's own guns and footsteps a further 6 dB down, but
-// lowering the slider that far made mission 1's dialogue hard to hear). So effects are trimmed and
-// dialogue is not:
+// Optional PC trims of effects against dialogue. Mission dialogue and bot chatter are bank sound effects
+// like gunfire, so they share the Sound Effects level. Keep the GameCube voice limits,
+// and give PC effects 6 dB of headroom against speech after the 1.0.8 playtest reports.
+// This does not rewrite the user's saved music/effects sliders. -sfx-db 0 restores the
+// untrimmed retail balance; both trims remain independently configurable.
 // - Dialogue keeps the retail level: the level dialogue banks (level_NNd), barter, buddy, intro, taunt
 //   and announcer banks, bot remarks ("br..."), speaker lines ("ca_08o_010"; two letters and '_' in a
 //   level bank) and the Coliseum announcer ("..._ann").
-// - Every other effect is trimmed by -sfx-db / MA_PORT_SFX_DB (default -11 dB).
+// - Every other effect is trimmed by -sfx-db / MA_PORT_SFX_DB (default -6 dB).
 // - The player's own sounds, 2D effects named "sw" (weapons, the AA gun), "sr" (robots: footsteps,
 //   equipment, vehicles) or "sd" (weapon parts), are trimmed by -player-sfx-db / MA_PORT_PLAYER_SFX_DB
-//   more (default -6 dB). Both set to 0 is the retail mix. Streams (music, streamed speech) are untouched.
-#define _PORT_SFX_DEFAULT_DB			( -11.0f )
-#define _PORT_PLAYER_SFX_DEFAULT_DB		( -6.0f )
+//   more (default 0 dB). Both 0 is the retail mix. Streams (music, streamed speech) are untouched.
+#define _PORT_SFX_DEFAULT_DB			( -6.0f )
+#define _PORT_PLAYER_SFX_DEFAULT_DB		( 0.0f )
 
 static f32 _PortTrimGain( cchar *pszEnv, f32 fDefaultDB, cchar *pszWhat )
 {
@@ -929,9 +929,22 @@ FAudio_Error_e faudio_Install( const FAudio_Init_t *poInit )
 	//
 	_RealEmitter_t *poRealEmitter;
 
+#if FANG_WINGC
+	// The GameCube's voice counts (fgcaudio.cpp): 32 3D voices and 32 2D, two of the 2D per stream. With
+	// the Xbox's 188 2D and 64 3D, far more effects sounded at once than on the console the volumes and
+	// sounds come from, and their pile-up buried dialogue. When the voices run out, the quietest and
+	// lowest-priority sounds give way, as on the GameCube.
+	const u32 uRealEmitters2D = FMATH_MIN( (u32)_DSOUND_REAL_EMITTERS_MAX_2D, 32u - FMATH_MIN( 2u * poInit->uMaxStreams, 31u ) );
+	const u32 uRealEmitters3D = FMATH_MIN( (u32)_DSOUND_REAL_EMITTERS_MAX_3D, 32u );
+	DEVPRINTF( "[ FAUDIO ] GameCube voice counts: %u 2D, %u 3D.\n", uRealEmitters2D, uRealEmitters3D );
+#else
+	const u32 uRealEmitters2D = _DSOUND_REAL_EMITTERS_MAX_2D;
+	const u32 uRealEmitters3D = _DSOUND_REAL_EMITTERS_MAX_3D;
+#endif
+
 	//// 2D.
 	//
-	for( uIndex = 0; uIndex < _DSOUND_REAL_EMITTERS_MAX_2D; ++uIndex )
+	for( uIndex = 0; uIndex < uRealEmitters2D; ++uIndex )
 	{
 		poRealEmitter = &( _aoRealEmitters2D[ uIndex ] );
 
@@ -942,7 +955,7 @@ FAudio_Error_e faudio_Install( const FAudio_Init_t *poInit )
 
 	//// 3D.
 	//
-	for( uIndex = 0; uIndex < _DSOUND_REAL_EMITTERS_MAX_3D; ++uIndex )
+	for( uIndex = 0; uIndex < uRealEmitters3D; ++uIndex )
 	{
 		poRealEmitter = &( _aoRealEmitters3D[ uIndex ] );
 
@@ -4208,6 +4221,25 @@ void _ApplyRealEmittersChanges( FLinkRoot_t *poVirtualEmittersListActive ) {
 #endif
 						pDSBuffer->Play( 0, 0, DSBPLAY_LOOPING );
 					} else {
+#if FANG_WINGC
+						// Diagnostics: a one-shot started again and again (stuck-sound reports) is logged with its count.
+						{
+							static struct { const void *pWave; f32 fFirst; u32 nCount; } _aRecent[32];
+							static u32 _nNext;
+							const f32 fNow = FLoop_nRealTotalLoopTicks * FLoop_fSecsPerTick;
+							u32 k;
+							for( k = 0; k < 32 && _aRecent[k].pWave != poWave; ++k ) {}
+							if( k == 32 || fNow - _aRecent[k].fFirst > 10.0f ) {
+								if( k == 32 ) { k = _nNext++ % 32; }
+								_aRecent[k].pWave = poWave; _aRecent[k].fFirst = fNow; _aRecent[k].nCount = 0;
+							}
+							const u32 nCount = ++_aRecent[k].nCount;
+							if( nCount == 4 || nCount == 16 || nCount == 64 ) {
+								DEVPRINTF( "[ FAUDIO ] repeat '%s' (%s) started %u times in %.1f s\n", poWave->szName,
+									poVirtualEmitter->poRealEmitter->poDS3DBuffer ? "3D" : "2D", nCount, fNow - _aRecent[k].fFirst );
+							}
+						}
+#endif
 						pDSBuffer->Play( 0, 0, 0 );
 					}
 				}

@@ -287,7 +287,8 @@ public:
 	// render state cache (invalidated by Clear and Present)
 	struct Cache
 	{
-		int blend = -1, depthTest = -1, depthMask = -1, cull = -1, scissor = -1, polyOffset = -1;
+		int blend = -1, depthTest = -1, depthMask = -1, cull = -1, scissor = -1, polyOffset = -1, stencil = -1;
+		DWORD stencilFunc = ~0u, stencilRef = ~0u, stencilMask = ~0u, stencilWriteMask = ~0u, stencilFail = ~0u, stencilZFail = ~0u, stencilPass = ~0u;
 		GLenum srcBlend = 0, dstBlend = 0, blendOp = 0, depthFunc = 0, cullFace = 0;
 		DWORD colorMask = ~0u;
 		float offsetFactor = -1e30f, offsetUnits = -1e30f;
@@ -1310,6 +1311,12 @@ public:
 		case D3DCMP_GREATER: return GL_GREATER; case D3DCMP_NOTEQUAL: return GL_NOTEQUAL; case D3DCMP_GREATEREQUAL: return GL_GEQUAL; default: return GL_ALWAYS; }
 	}
 
+	static GLenum StencilOp( DWORD o )
+	{
+		switch( o ) { case D3DSTENCILOP_ZERO: return GL_ZERO; case D3DSTENCILOP_REPLACE: return GL_REPLACE; case D3DSTENCILOP_INCRSAT: return GL_INCR; case D3DSTENCILOP_DECRSAT: return GL_DECR;
+		case D3DSTENCILOP_INVERT: return GL_INVERT; case D3DSTENCILOP_INCR: return GL_INCR_WRAP; case D3DSTENCILOP_DECR: return GL_DECR_WRAP; default: return GL_KEEP; }
+	}
+
 	void Toggle( int &c, int v, GLenum cap ) { if( c != v ) { if( v ) glEnable_( cap ); else glDisable_( cap ); c = v; } }
 
 	void ApplyRenderStates()
@@ -1359,7 +1366,27 @@ public:
 			cache.scissorRect = rcScissor;
 		}
 		if( rs[D3DRS_FOGENABLE] ) _Once( "fog is enabled but not implemented" );
-		if( rs[D3DRS_STENCILENABLE] ) _Once( "stencil is enabled but not implemented" );
+		// Stencil (one-sided; the engine uses it to confine extra light passes to cutouts' drawn pixels).
+		const int st = ( rs[D3DRS_STENCILENABLE] && pCurDepth ) ? 1 : 0;
+		Toggle( cache.stencil, st, GL_STENCIL_TEST );
+		if( st )
+		{
+			if( rs[D3DRS_STENCILFUNC] != cache.stencilFunc || rs[D3DRS_STENCILREF] != cache.stencilRef || rs[D3DRS_STENCILMASK] != cache.stencilMask )
+			{
+				glStencilFunc_( CmpFunc( rs[D3DRS_STENCILFUNC] ), (GLint)rs[D3DRS_STENCILREF], (GLuint)rs[D3DRS_STENCILMASK] );
+				cache.stencilFunc = rs[D3DRS_STENCILFUNC]; cache.stencilRef = rs[D3DRS_STENCILREF]; cache.stencilMask = rs[D3DRS_STENCILMASK];
+			}
+			if( rs[D3DRS_STENCILFAIL] != cache.stencilFail || rs[D3DRS_STENCILZFAIL] != cache.stencilZFail || rs[D3DRS_STENCILPASS] != cache.stencilPass )
+			{
+				glStencilOp_( StencilOp( rs[D3DRS_STENCILFAIL] ), StencilOp( rs[D3DRS_STENCILZFAIL] ), StencilOp( rs[D3DRS_STENCILPASS] ) );
+				cache.stencilFail = rs[D3DRS_STENCILFAIL]; cache.stencilZFail = rs[D3DRS_STENCILZFAIL]; cache.stencilPass = rs[D3DRS_STENCILPASS];
+			}
+			if( rs[D3DRS_STENCILWRITEMASK] != cache.stencilWriteMask )
+			{
+				glStencilMask_( (GLuint)rs[D3DRS_STENCILWRITEMASK] );
+				cache.stencilWriteMask = rs[D3DRS_STENCILWRITEMASK];
+			}
+		}
 	}
 
 	static void ColorToVec( DWORD c, float f[4] ) { f[0] = ( ( c >> 16 ) & 255 ) / 255.0f; f[1] = ( ( c >> 8 ) & 255 ) / 255.0f; f[2] = ( c & 255 ) / 255.0f; f[3] = ( c >> 24 ) / 255.0f; }
@@ -1586,7 +1613,7 @@ public:
 		GLbitfield mask = 0;
 		if( flags & D3DCLEAR_TARGET ) { float f[4]; ColorToVec( color, f ); glClearColor_( f[0], f[1], f[2], f[3] ); mask |= GL_COLOR_BUFFER_BIT; glColorMask_( 1, 1, 1, 1 ); cache.colorMask = 0xF; }
 		if( ( flags & D3DCLEAR_ZBUFFER ) && pCurDepth ) { if( glClearDepthf_ ) glClearDepthf_( z ); else glClearDepth_( z ); mask |= GL_DEPTH_BUFFER_BIT; glDepthMask_( 1 ); cache.depthMask = 1; }
-		if( ( flags & D3DCLEAR_STENCIL ) && pCurDepth ) { glClearStencil_( (GLint)stencil ); mask |= GL_STENCIL_BUFFER_BIT; }
+		if( ( flags & D3DCLEAR_STENCIL ) && pCurDepth ) { glClearStencil_( (GLint)stencil ); mask |= GL_STENCIL_BUFFER_BIT; glStencilMask_( 0xFF ); cache.stencilWriteMask = 0xFF; }
 		if( !mask ) return D3D_OK;
 		// Direct3D clears the viewport (or the given rectangles inside it).
 		glEnable_( GL_SCISSOR_TEST );

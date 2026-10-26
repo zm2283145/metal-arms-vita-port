@@ -129,7 +129,7 @@ set(MA_BINK_NULL)
 if(MA_X64)
     set(MA_BINK_NULL port/portable/bink_null.cpp)
 endif()
-add_library(fang2 STATIC ${FANG2_SOURCES} ${MA_BINK_NULL} port/portable/fptr32.cpp port/portable/low_arena.cpp port/compat/d3d8_compat.cpp port/gcaudio.cpp port/xbaudio.cpp port/gcdata.cpp port/gcmesh.cpp port/pc_input.cpp port/pc_display.cpp port/discord_rpc.cpp)
+add_library(fang2 STATIC ${FANG2_SOURCES} ${MA_BINK_NULL} port/portable/fptr32.cpp port/portable/low_arena.cpp port/compat/d3d8_compat.cpp port/gcaudio.cpp port/xbaudio.cpp port/gcdata.cpp port/gcmesh.cpp port/pc_input.cpp port/pc_display.cpp port/pc_textures.cpp port/discord_rpc.cpp)
 target_compile_definitions(fang2 PRIVATE MA_PC_INPUT)
 add_dependencies(fang2 ma_shaders)
 ma_common_settings(fang2)
@@ -170,6 +170,11 @@ add_custom_command(TARGET ma_port POST_BUILD
             ${MA_ROOT}/App/ma/win/binkw32.dll $<TARGET_FILE_DIR:ma_port>
     COMMENT "Copying binkw32.dll")
 endif()
+
+# Release setup tool: extracts and checks the game files from the player's own disc image.
+add_executable(ma_setup WIN32 port/setup/ma_setup.cpp port/setup/ma_setup.rc)
+target_compile_definitions(ma_setup PRIVATE UNICODE _UNICODE _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(ma_setup PRIVATE comctl32 comdlg32 shell32 user32 gdi32)
 
 # Focus/deadzone/button mapping checks; no game data or controller required.
 add_executable(ma_input_tests EXCLUDE_FROM_ALL tools/test_pc_input.cpp port/pc_input.cpp)
