@@ -5,7 +5,7 @@ PS Vita, and the shared POSIX/OpenGL layer. It assumes no prior context. `HANDOF
 PC port (campaign, co-op, gameplay fixes). `docs/posix-build.md` covers the POSIX architecture in depth.
 Keep this file current: update **Status** and **Open issues** whenever something changes.
 
-Last updated: 2026-10-11 (commit after `4bedf04`, branch `portable`).
+Last updated: 2026-10-26 (branch `portable`, after the upstream 1.0.9 merge).
 
 ---
 
@@ -127,7 +127,7 @@ In the cloud sandbox these trees live under the session scratchpad: `build-linux
 | `MA_PORT_FRAME_LOG` | Per-frame present stats |
 | `MA_PORT_SFX_DB` / `MA_PORT_PLAYER_SFX_DB` | Effect trims (defaults -11 / -6 dB) |
 
-## 5. Status (2026-10-11)
+## 5. Status (2026-10-26)
 
 ### Working on PS5 (user-verified)
 
@@ -137,17 +137,26 @@ In the cloud sandbox these trees live under the session scratchpad: `build-linux
 - Flashlight pool, via the projective texture divide.
 - Checkpoint text.
 - L3+R3 screenshots.
+- Xbox audio is loading on the console (`xbaudio: using the Xbox sound banks` in the log, build `1011x2`).
+
+### Upstream merge (2026-10-26)
+
+`portable` now includes upstream `cobblecorn/metal-arms-pc-port` x86-port releases 1.0.2 to 1.0.9 (merge
+commit on top of `725585e`).
+
+- Relevant upstream fixes: verlet wire rebuild after a checkpoint restore (`CFVerlet::PortRefreshWires`, which
+  should fix the level 2 pipe ropes), cutout stencil for extra light passes ("lit fence holes", which needs
+  the GL stencil support added in this merge), weapon swap queueing, projected spotlights, and liquids at a
+  fixed 60 Hz.
+- Merge notes are in the merge commit message.
+- When merging upstream again, normalise line endings first: upstream files are CRLF.
+  `git fetch upstream` with msys git over https fails on the PC, so fetch in a Linux checkout and move the
+  result across with `git bundle`.
 
 ### Built, waiting for a PS5 test
 
-Build `ps5app_1011x2.zip` (MD5 7d86fedc...) was installed on the PS5 on 2026-10-26 (eboot and `Movies\`), and
-is waiting for the user's test.
-
-- **Xbox audio**: banks plus streams from `xbox/`. Build `1011x1` with the Xbox data is already on the console.
-  - `x2` adds case-insensitive lookup of stream names; the game asks for `sed_caves` but the file is `SED_Caves.wvs`.
-- **Movies via FFmpeg**: loading screens, logos and cutscenes.
-  - Linux decoded `gc_Loading.bik` correctly.
-  - On PS5 the game files need `Movies/` uploaded, which `deploy_x2.ps1` does.
+PS5 build from the merge (`ps5app_1026a.zip`): needs the user to check the fence pattern, the level 2 pipe,
+weapon switching, and the `[ FAUDIO ] repeat` log lines for the looping explosion.
 
 ### Vita
 
@@ -168,8 +177,11 @@ is waiting for the user's test.
      {v31,v33} / {v45,v47,v49} / {v64,v6}. Use `glrun/hd1` style runs: menu, 1280x720, `-exit-after 110`,
      compare `shot_004`.
    - The border-addressed stages are now excluded from the projective divide (`d3d9_gl.cpp`, around "border-addressed").
-2. **Audio in the level 2 caves** (user reports, before the Xbox audio): Mil-bot screams and explosions loop
-   when they shouldn't, and the cave music doesn't play. The PS2 version does play music there.
+2. **Looping explosions** (still there with the Xbox audio, 2026-10-26): in level 1, once an explosion
+   sound plays it repeats over and over. The `[ FAUDIO ] loop` log shows no looping emitter for it, so a
+   one-shot is being started again and again (game logic or a script). The merge build logs
+   `[ FAUDIO ] repeat '<wave>' started N times` to name it. The cave music doesn't play either; the PS2
+   version does play music there.
    - The level data references the same streams in GC and Xbox (`preopen_streams l02_rager mil_action1`).
    - `fdx8audio.cpp` logs `[ FAUDIO ] loop '<name>'` for each looping emitter. Read `app_live.log` after the
      user reproduces this to find the culprits.
@@ -182,8 +194,10 @@ is waiting for the user's test.
    The target is 60.
 4. **Weapon switching** (Circle/Square hold) does nothing on PS5. A focus fix (`fdx8vid_HaveFocus`) and
    `Port: weapon select` logging are in. Needs re-testing.
-5. **Level 2**: after cutting the pipe ropes, dying in the lava and respawning, the pipe is back up but the
-   ropes are gone. This is a checkpoint restore bug.
+5. **Level 2 (`wedmmines02`)**: after cutting the pipe ropes, dying in the lava and respawning, the pipe is
+   back up but the ropes are gone (a softlock). The pipe is a verlet object anchored by
+   `PhysAnchorToStaticEntity` to `pipe_attach0N`. Upstream 1.0.2's `PortRefreshWires` fixes the same bug on
+   They Live's ripper bridge; merged, waiting for a PS5 test.
 6. **Brightness**: the port is darker than the GameCube and PS2. Windows matches the PS5, so this isn't a PS5
    bug. The game never calls `fvid_SetGamma`, so the present-time gamma LUT has no effect.
 7. **Water texture** on the menu looks wrong.
