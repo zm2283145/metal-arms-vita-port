@@ -759,6 +759,9 @@ private:
 	CFDebrisDef m_DebrisDef;			// Debris definition parameters
 
 	CFAudioEmitter *m_pAudioEmitterFlaming;	// Audio emitter for the flaming sound (NULL=none)
+#if FANG_WINGC
+	u8 m_nPortImpactSounds;				// impact sounds this piece has played (capped; see fdebris.cpp)
+#endif
 
 	SmokeTrailHandle_t m_hSmokeTrail;		// Handle to our smoke trail (SMOKETRAIL_NULLHANDLE if none)
 	FParticle_EmitterHandle_t m_hParticle1;	// Particle emitter handle 1 (FPARTICLE_INVALID_HANDLE if none)

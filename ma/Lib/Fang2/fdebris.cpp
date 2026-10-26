@@ -191,6 +191,9 @@ CFDebris *CFDebris::Spawn( const CFDebrisDef *pDebrisDef, const CFMtx43A *pIniti
 	}
 
 	pDebris->m_pAudioEmitterFlaming = NULL;
+#if FANG_WINGC
+	pDebris->m_nPortImpactSounds = 0;
+#endif
 
 	pDebris->m_hParticle1 = FPARTICLE_INVALID_HANDLE;
 	pDebris->m_hParticle2 = FPARTICLE_INVALID_HANDLE;
@@ -989,7 +992,21 @@ BOOL CFDebris::_MoveLinear_RayColl( f32 fTimeStepSecs ) {
 //								if( m_fImpactSoundTimer <= 0.0f ) {
 //									m_fImpactSoundTimer = _TIME_BETWEEN_IMPACT_SOUNDS;
 
+#if FANG_WINGC
+									// Port: a piece caught bouncing (wedged in geometry, user report: the
+									// level 1 bridge debris clattered over and over) played its impact sound
+									// at every bounce, forever. Real debris makes a handful of audible bounces.
+									if( m_nPortImpactSounds < 4 ) {
+										++m_nPortImpactSounds;
+										CFSoundGroup::PlaySound( m_DebrisDef.m_pSoundGroupImpact, FALSE, &m_DebrisDef.m_Pos_WS, -1, FALSE, fUnitVolume );
+									} else if( m_nPortImpactSounds == 4 ) {
+										++m_nPortImpactSounds;
+										DEVPRINTF( "[debris] piece at (%.1f, %.1f, %.1f) keeps bouncing (impact speed %.1f); impact sound muted\n",
+											m_DebrisDef.m_Pos_WS.x, m_DebrisDef.m_Pos_WS.y, m_DebrisDef.m_Pos_WS.z, fSurfaceNormComponentOfSpeed_WS );
+									}
+#else
 									CFSoundGroup::PlaySound( m_DebrisDef.m_pSoundGroupImpact, FALSE, &m_DebrisDef.m_Pos_WS, -1, FALSE, fUnitVolume );
+#endif
 //								}
 							}
 //						}
@@ -1436,6 +1453,12 @@ CFDebrisGroup *CFDebrisGroup::LoadFromGameData( FGameDataTableHandle_t hTable, c
 
 	pMeshGroup->m_fMinRotSpeed = UserProps.fMinRotSpeed;
 	pMeshGroup->m_fMaxRotSpeed = UserProps.fMaxRotSpeed;
+#if FANG_WINGC
+	DEVPRINTF( "[debris] group '%s': alive %.1f-%.1f s, fade %.1f s, cull %.0f, minspeed2 %.1f after %.1f s for %.1f s, coll %s, impact %s, flaming %s\n",
+		pszDebrisGroupName, UserProps.fMinAliveSecs, UserProps.fMaxAliveSecs, UserProps.fFadeSecs, UserProps.fCullDist,
+		UserProps.fMinSpeedToStartFade2, UserProps.fSecsBeforeMinSpeedValid, UserProps.fSecsUnderMinSpeedToStartFade,
+		UserProps.pszCollType, UserProps.pSoundGroupImpact ? "yes" : "no", UserProps.pSoundGroupFlaming ? "yes" : "no" );
+#endif
 
 	return pMeshGroup;
 

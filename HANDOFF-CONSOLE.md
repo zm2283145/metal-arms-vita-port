@@ -169,7 +169,11 @@ weapon switching, and the `[ FAUDIO ] repeat` log lines for the looping explosio
 
 ## 6. Open issues (most important first)
 
-1. **Stray grate/fence pattern** on walls when a character's flashlight points at a fence or grate (menu rocks,
+1. **Stray grate/fence pattern**: still there after the merge and the stencil support (user, 2026-10-26).
+   The PS5 screenshots `build-logs/ps5/shots/ps5_20261026_1222*.png` show the level 1 lift: a large, soft
+   lattice projected on the shaft walls. This may be the cast shadow of the lift's grate from the headlamp,
+   which retail might also draw. A Dolphin screenshot of the same spot is needed to decide. Earlier notes:
+   a pattern on walls when a character's flashlight points at a fence or grate (menu rocks,
    level 2 caves). The GameCube shows a clean, round, soft pool.
    - Ruled out:
      - The cast-shadow pass: the pattern persists with `MA_PORT_NOSHADOW=1`.
@@ -179,14 +183,13 @@ weapon switching, and the `[ FAUDIO ] repeat` log lines for the looping explosio
      {v31,v33} / {v45,v47,v49} / {v64,v6}. Use `glrun/hd1` style runs: menu, 1280x720, `-exit-after 110`,
      compare `shot_004`.
    - The border-addressed stages are now excluded from the projective divide (`d3d9_gl.cpp`, around "border-addressed").
-2. **Looping explosions** (still there with the Xbox audio, 2026-10-26): in level 1, once an explosion
-   sound plays it repeats over and over. The `[ FAUDIO ] loop` log shows no looping emitter for it, so a
-   one-shot is being started again and again (game logic or a script). The merge build logs
-   `[ FAUDIO ] repeat '<wave>' started N times` to name it. The cave music doesn't play either; the PS2
-   version does play music there.
-   - The level data references the same streams in GC and Xbox (`preopen_streams l02_rager mil_action1`).
-   - `fdx8audio.cpp` logs `[ FAUDIO ] loop '<name>'` for each looping emitter. Read `app_live.log` after the
-     user reproduces this to find the culprits.
+2. **Looping debris sounds** (user, 2026-10-26: "once the explosion plays it loops over and over"). The repeat
+   log named `SRZclatter1`-`7`: the `srmdparts` / `zompartclatter` impact sound groups, played by debris
+   (`CFDebris`, `fdebris.cpp`) at each bounce faster than 15 units/s, about 40 per second across pieces.
+   Debris group values parse correctly: they live 20-30 s, which the `[debris] group` log confirms.
+   Build `1026b` caps each piece at 4 impact sounds and logs `[debris] piece ... keeps bouncing` with the
+   position and speed, to find out why pieces don't settle. Waiting for a PS5 test. The cave music doesn't
+   play either; the PS2 version does play music there.
 3. **PS5 performance**: about 29.7 fps in game, a vsync-locked 30. The menu runs at 7–13 fps with 1800–3000
    draws. That's about 45 µs per draw. Suspects:
    - `GetProgram` key strings
@@ -196,10 +199,7 @@ weapon switching, and the `[ FAUDIO ] repeat` log lines for the looping explosio
    The target is 60.
 4. **Weapon switching** (Circle/Square hold) does nothing on PS5. A focus fix (`fdx8vid_HaveFocus`) and
    `Port: weapon select` logging are in. Needs re-testing.
-5. **Level 2 (`wedmmines02`)**: after cutting the pipe ropes, dying in the lava and respawning, the pipe is
-   back up but the ropes are gone (a softlock). The pipe is a verlet object anchored by
-   `PhysAnchorToStaticEntity` to `pipe_attach0N`. Upstream 1.0.2's `PortRefreshWires` fixes the same bug on
-   They Live's ripper bridge; merged, waiting for a PS5 test.
+5. **Level 2 pipe ropes**: fixed by the upstream merge (`PortRefreshWires`); user-verified 2026-10-26.
 6. **Brightness**: the port is darker than the GameCube and PS2. Windows matches the PS5, so this isn't a PS5
    bug. The game never calls `fvid_SetGamma`, so the present-time gamma LUT has no effect.
 7. **Water texture** on the menu looks wrong.
